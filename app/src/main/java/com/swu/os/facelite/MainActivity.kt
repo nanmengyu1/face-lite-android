@@ -1,6 +1,7 @@
 package com.swu.os.facelite
 
 import android.Manifest
+import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
@@ -8,8 +9,12 @@ import android.os.Process
 import android.util.Size
 import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.Button
+import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
@@ -22,8 +27,8 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import com.swu.os.facelite.camera.RgbaBitmapConverter
-import com.swu.os.facelite.detection.InferenceResult
-import com.swu.os.facelite.detection.ScrfdDetector
+import com.swu.os.facelite.pipeline.FacePipeline
+import com.swu.os.facelite.pipeline.PipelineResult
 import com.swu.os.facelite.ui.DetectionOverlayView
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -33,14 +38,29 @@ class MainActivity : ComponentActivity() {
     private lateinit var previewView: PreviewView
     private lateinit var overlayView: DetectionOverlayView
     private lateinit var statusView: TextView
+    private lateinit var recognizeButton: Button
     private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor { task ->
         Thread(task, "CameraAnalysis")
     }
     private val completedFrames = AtomicLong(0)
     private var lastStatsTime = 0L
     private var lastStatsFrames = 0L
-    private var detector: ScrfdDetector? = null
     private var cameraStarted = false
+    private var heavyFrameCounter = 0
+    private var lastFaceCount = -1
+    private var lastLivenessLabel = "活体：等待"
+    private var lastIdentityLabel = "身份：未识别"
+    private var lastDetectionMs = 0L
+    private var lastHeavyMs = 0L
+
+    @Volatile
+    private var pipeline: FacePipeline? = null
+
+    @Volatile
+    private var pendingRegistrationName: String? = null
+
+    @Volatile
+    private var recognitionEnabled = true
 
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -57,13 +77,13 @@ class MainActivity : ComponentActivity() {
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
         setContentView(buildInterface())
-        loadModel()
+        loadModels()
         ensureCameraPermission()
     }
 
     override fun onDestroy() {
-        detector?.close()
-        detector = null
+        pipeline?.close()
+        pipeline = null
         cameraExecutor.shutdownNow()
         super.onDestroy()
     }
@@ -88,10 +108,10 @@ class MainActivity : ComponentActivity() {
         }
         statusView = TextView(this).apply {
             setTextColor(Color.WHITE)
-            textSize = 13f
-            setPadding(dp(14), dp(11), dp(14), dp(11))
-            setBackgroundColor(Color.argb(205, 10, 16, 22))
-            text = "正在准备 SCRFD 模型…"
+            textSize = 12.5f
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            setBackgroundColor(Color.argb(215, 10, 16, 22))
+            text = "正在加载 SCRFD、EdgeFace 与 MiniFASNetV2…"
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -102,26 +122,68 @@ class MainActivity : ComponentActivity() {
         }
         val hint = TextView(this).apply {
             setTextColor(Color.WHITE)
-            textSize = 14f
+            textSize = 13f
             gravity = Gravity.CENTER
-            setPadding(dp(12), dp(9), dp(12), dp(9))
+            setPadding(dp(12), dp(8), dp(12), dp(8))
             setBackgroundColor(Color.argb(165, 10, 16, 22))
-            text = "请正对前置摄像头"
+            text = "检测 → 活体 → 身份识别"
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
             ).apply {
-                bottomMargin = dp(26)
+                bottomMargin = dp(82)
             }
         }
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(10), dp(8), dp(10), dp(12))
+            setBackgroundColor(Color.argb(225, 8, 13, 18))
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM,
+            )
+        }
+
+        val registerButton = actionButton("注册")
+        recognizeButton = actionButton(if (recognitionEnabled) "暂停识别" else "开始识别")
+        val deleteButton = actionButton("删除")
+        controls.addView(registerButton, weightedButtonParams())
+        controls.addView(recognizeButton, weightedButtonParams())
+        controls.addView(deleteButton, weightedButtonParams())
+
+        registerButton.setOnClickListener { showRegistrationDialog() }
+        recognizeButton.setOnClickListener {
+            recognitionEnabled = !recognitionEnabled
+            recognizeButton.text = if (recognitionEnabled) "暂停识别" else "开始识别"
+            if (!recognitionEnabled) {
+                lastIdentityLabel = "身份：识别已暂停"
+                renderStatus(lastFaceCount)
+            }
+        }
+        deleteButton.setOnClickListener { showDeleteDialog() }
 
         root.addView(previewView)
         root.addView(overlayView)
         root.addView(statusView)
         root.addView(hint)
+        root.addView(controls)
         return root
     }
+
+    private fun actionButton(text: String): Button = Button(this).apply {
+        this.text = text
+        textSize = 13f
+        isAllCaps = false
+    }
+
+    private fun weightedButtonParams(): LinearLayout.LayoutParams =
+        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+            marginStart = dp(5)
+            marginEnd = dp(5)
+        }
 
     private fun ensureCameraPermission() {
         if (
@@ -134,16 +196,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun loadModel() {
+    private fun loadModels() {
         cameraExecutor.execute {
             try {
-                detector = ScrfdDetector(this, "models/det_500m.onnx")
-                showStatus(
-                    "${ScrfdDetector.MODEL_NAME}\n模型已加载，PID=${Process.myPid()}",
-                )
+                pipeline = FacePipeline(this)
+                showStatus("三个模型已加载\nPID=${Process.myPid()}  |  线程=CameraAnalysis")
             } catch (error: Throwable) {
                 showStatus(
-                    "SCRFD 模型加载失败\n${error.message ?: error.javaClass.simpleName}",
+                    "模型加载失败\n${error.message ?: error.javaClass.simpleName}",
                 )
             }
         }
@@ -208,17 +268,24 @@ class MainActivity : ComponentActivity() {
         }
 
         try {
-            val currentDetector = detector ?: return
-            val result = currentDetector.detect(bitmap)
+            val currentPipeline = pipeline ?: return
+            heavyFrameCounter++
+            val runHeavyStage = heavyFrameCounter % 3 == 0
+            val result = currentPipeline.process(
+                bitmap = bitmap,
+                runHeavyStage = runHeavyStage,
+                recognize = recognitionEnabled,
+                registrationName = pendingRegistrationName,
+            )
             updateResult(result)
         } catch (error: Throwable) {
-            showStatus("SCRFD 推理失败\n${error.message ?: error.javaClass.simpleName}")
+            showStatus("推理流水线失败\n${error.message ?: error.javaClass.simpleName}")
         } finally {
             bitmap.recycle()
         }
     }
 
-    private fun updateResult(result: InferenceResult) {
+    private fun updateResult(result: PipelineResult) {
         val now = System.currentTimeMillis()
         completedFrames.incrementAndGet()
         if (lastStatsTime == 0L) {
@@ -232,24 +299,113 @@ class MainActivity : ComponentActivity() {
             null
         }
 
-        runOnUiThread {
-            overlayView.update(result.imageWidth, result.imageHeight, result.faces)
-            if (fps != null) {
-                lastStatsTime = now
-                lastStatsFrames = completedFrames.get()
-                statusView.text = buildString {
-                    append("${ScrfdDetector.MODEL_NAME}  |  人脸 ${result.faces.size}\n")
-                    append("检测 ${result.totalMs} ms  ")
-                    append("(pre ${result.preprocessMs}/inf ${result.inferenceMs}/post ${result.postprocessMs})\n")
-                    append("有效分析 ${"%.1f".format(fps)} FPS  |  PID ${Process.myPid()}  |  CameraAnalysis")
-                }
+        lastDetectionMs = result.detectionMs
+        lastHeavyMs = result.heavyStageMs
+
+        if (result.faces.size != 1) {
+            lastLivenessLabel = "活体：等待单张人脸"
+            lastIdentityLabel = "身份：未识别"
+        }
+        result.liveness?.let { liveness ->
+            lastLivenessLabel = if (result.livenessStable == true) {
+                "活体：真人  ${"%.2f".format(liveness.realProbability)}"
+            } else {
+                "活体：验证中  ${"%.2f".format(liveness.realProbability)}"
             }
         }
+        result.registeredName?.let { registeredName ->
+            pendingRegistrationName = null
+            lastIdentityLabel = "身份：已注册 $registeredName"
+            toastOnUi("已注册或更新：$registeredName")
+        }
+        if (result.livenessStable == true && result.registeredName == null) {
+            lastIdentityLabel = when {
+                !recognitionEnabled -> "身份：识别已暂停"
+                result.match != null ->
+                    "身份：${result.match.name}  ${"%.2f".format(result.match.similarity)}"
+                else -> "身份：未知或未注册"
+            }
+        }
+
+        if (fps != null) {
+            lastStatsTime = now
+            lastStatsFrames = completedFrames.get()
+        }
+        val faceCount = result.faces.size
+        runOnUiThread {
+            overlayView.update(result.imageWidth, result.imageHeight, result.faces)
+            if (fps != null || result.liveness != null || faceCount != lastFaceCount) {
+                lastFaceCount = faceCount
+                renderStatus(faceCount, fps)
+            }
+        }
+    }
+
+    private fun renderStatus(faceCount: Int, fps: Float? = null) {
+        statusView.text = buildString {
+            append("SCRFD + EdgeFace + MiniFASNetV2  |  人脸 $faceCount\n")
+            append("$lastLivenessLabel\n")
+            append("$lastIdentityLabel\n")
+            append("检测 $lastDetectionMs ms")
+            if (lastHeavyMs > 0) append("  |  全流程 $lastHeavyMs ms")
+            fps?.let { append("  |  ${"%.1f".format(it)} FPS") }
+        }
+    }
+
+    private fun showRegistrationDialog() {
+        val input = EditText(this).apply {
+            hint = "姓名或身份标签"
+            setSingleLine()
+        }
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("注册人脸")
+            .setView(input)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("继续", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val name = input.text.toString().trim()
+                if (name.isEmpty()) {
+                    input.error = "请输入名称"
+                    return@setOnClickListener
+                }
+                pendingRegistrationName = name
+                showStatus("准备注册：$name\n请保持单张人脸并正对摄像头")
+                dialog.dismiss()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showDeleteDialog() {
+        val names = pipeline?.templateNames().orEmpty()
+        if (names.isEmpty()) {
+            toastOnUi("还没有已注册的人脸模板")
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("删除人脸模板")
+            .setItems(names.toTypedArray()) { _, index ->
+                val name = names[index]
+                pipeline?.deleteTemplate(name)
+                lastIdentityLabel = "身份：已删除 $name"
+                renderStatus(lastFaceCount)
+                toastOnUi("已删除：$name")
+            }
+            .setNegativeButton("取消", null)
+            .show()
     }
 
     private fun showStatus(message: String) {
         runOnUiThread {
             statusView.text = message
+        }
+    }
+
+    private fun toastOnUi(message: String) {
+        runOnUiThread {
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         }
     }
 

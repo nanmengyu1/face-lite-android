@@ -1,0 +1,11 @@
+test,metric,value,notes
+EdgeFace conversion,max_abs_diff,1.113862e-06,official weights vs ONNX Runtime
+MiniFASNetV2 conversion,max_abs_diff,5.960464e-07,official weights vs ONNX Runtime
+Recognition same identity,cosine_similarity,0.603064,Rob_Lowe_0001 vs Rob_Lowe_0002
+Recognition different identity,cosine_similarity,0.010324,Rob_Lowe vs Nathalie_Baye
+Recognition different identity,cosine_similarity,-0.019426,Rob_Lowe vs official liveness real sample
+Liveness real,real_probability,0.968504,official image_T1 sample
+Liveness print attack,real_probability,0.003972,official image_F1 sample
+Liveness screen attack,real_probability,0.000613,official image_F2 sample
+Android unit tests,tests,6,all passed
+Android debug build,result,success,three ONNX models packaged
