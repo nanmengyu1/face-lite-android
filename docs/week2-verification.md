@@ -69,6 +69,21 @@ keypoints = 5
 
 结果：成功。
 
+Debug APK：
+
+```text
+dist/FaceLite-week2-debug.apk
+size = 72,255,728 bytes
+SHA-256 = CAD2D58A67CCFAFE3B177779FB256F54171673955A9DE8E3E16DA3651A3BB30C
+```
+
+APK 签名校验：
+
+```text
+Verified using v2 scheme: true
+Number of signers: 1
+```
+
 APK 内已确认包含：
 
 ```text
