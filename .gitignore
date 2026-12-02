@@ -1,0 +1,14 @@
+.gradle/
+.idea/
+.downloads/
+.tools/
+local.properties
+**/build/
+*.iml
+*.apk
+*.aab
+captures/
+*.perfetto-trace
+*.hprof
+app/src/main/assets/models/*.onnx
+!app/src/main/assets/models/.gitkeep
