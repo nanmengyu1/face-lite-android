@@ -10,5 +10,7 @@ local.properties
 captures/
 *.perfetto-trace
 *.hprof
+__pycache__/
+*.pyc
 app/src/main/assets/models/*.onnx
 !app/src/main/assets/models/.gitkeep
