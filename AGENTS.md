@@ -278,3 +278,24 @@ $items | Format-List
 
 - 安装 APK 前检查 `dumpsys power` 的 `mWakefulness` 和 `dumpsys window policy` 的 Keyguard 状态。
 - 截屏为空时先判断是否锁屏，不要把空截图当作 App 运行结果。
+
+### E015 复制命令时截断 PowerShell 可执行文件路径
+
+**现象**
+
+- `shell` 路径末尾缺少 `dependencies\native\powershell\pwsh.exe`，命令被 `cmd` 执行。
+- 输出出现 `'$变量' 不是内部或外部命令` 或 `Select-String` 不存在。
+
+**原因**
+
+- 手工复制完整 PowerShell 路径时多次截断，导致执行器改用错误 Shell。
+
+**正确做法**
+
+- 使用 `C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1119-907-0_26.1119.907.0_x64__3k8sg7r9htsxt\dependencies\native\powershell\pwsh.exe`。
+- 执行前确认命令没有落入 `cmd`，失败后不要根据错误输出判断设备或文件状态。
+
+**预防检查**
+
+- 路径必须包含 `\native\powershell\pwsh.exe`。
+- 出现 `cmd` 风格错误时立即停止，使用完整 PowerShell 路径重试。

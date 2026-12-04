@@ -14,3 +14,5 @@ __pycache__/
 *.pyc
 app/src/main/assets/models/*.onnx
 !app/src/main/assets/models/.gitkeep
+experiments/screenshots/*.png
+experiments/screenshots/*.xml

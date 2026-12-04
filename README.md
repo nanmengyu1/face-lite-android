@@ -157,7 +157,7 @@ app/src/main/java/com/swu/os/facelite/
     └── DetectionOverlayView.kt
 ```
 
-## 已验证和尚未完成
+## 真机验证与尚未完成
 
 已有记录包括：
 
@@ -167,8 +167,9 @@ app/src/main/java/com/swu/os/facelite/
 
 尚未完成：
 
-- 当前没有连接 Android 真机，缺少安装、截图、视频和现场运行证据。
-- 注册、识别、活体、删除和生命周期的真机回归测试。
+- 已在 vivo V2055A 上完成安装、权限拒绝、无脸、单脸、横屏和前后台恢复验证。
+- 缺少两个真实人脸同时入镜的多脸截图。
+- 注册、识别、活体和删除流程仍需完整的真机回归测试。
 - 固定手机、系统和 APK 版本后的准确率、延迟、FPS、CPU 和内存数据。
 - AIDL、独立推理进程、线程池、Semaphore、背压、状态页和 Perfetto Trace。
 

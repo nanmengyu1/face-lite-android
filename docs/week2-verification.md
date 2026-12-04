@@ -1,6 +1,8 @@
 # 第 2 周验证记录
 
-验证日期：2026-12-02
+桌面验证日期：2026-12-02
+
+真机补充验证：2026-12-04
 
 ## 模型
 
@@ -94,16 +96,57 @@ lib/armeabi-v7a/libonnxruntime.so
 lib/armeabi-v7a/libonnxruntime4j_jni.so
 ```
 
+## Android 真机验证
+
+测试设备：vivo V2055A（`PD2055`），Android 12 / API 31，`arm64-v8a`。
+
+安装与启动：
+
+```text
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+Success
+
+package: com.swu.os.facelite
+versionName: 0.4.0
+firstInstallTime: 2026-12-04 22:28:53
+```
+
+真机结果：
+
+| 场景 | 结果 | 证据 |
+|---|---|---|
+| 模型加载 | SCRFD、EdgeFace、MiniFASNetV2 均加载，主界面进入 CameraX 预览 | `00-launch.png` |
+| 权限请求 | 显示“FaceLite 请求使用摄像头”以及三种授权选项 | `03a-permission-request.png`、`permission-window.xml` |
+| 权限拒绝 | 撤销权限后启动，界面显示“没有摄像头权限，请在系统设置中允许 FaceLite 使用摄像头” | `03-permission-denied.png` |
+| 无脸 | 状态显示“人脸 0”“活体：等待单张人脸”，检测约 94 ms、9.9 FPS | `01-no-face.png`、`07-portrait-current.png` |
+| 单脸检测 | 状态显示“人脸 1”，检测框和五点覆盖人脸；置信度约 0.838，真人概率 1.00 | `02-single-face.png` |
+| 横屏 | App 正常显示为横屏布局，未崩溃；覆盖层与控件适配可用 | `06-landscape.png` |
+| 前后台 | 切后台后 CameraX 客户端断开；返回前台后恢复预览和检测 | `05-lifecycle-resume.png` |
+| 前摄镜像 | 单脸截图中的检测框和五个关键点与实际人脸方向一致，未发现水平错位 | `02-single-face.png` |
+
+关键截图 SHA-256：
+
+```text
+01-no-face.png
+CF3A3BEC38E80A353C2990B6D5742BDD0A0A2AAF28E6CE444F4B35177A5E9EF5
+
+02-single-face.png
+E0F727AC9C5F90FEC251C0E0D3D1D293FAA003A8D132B1537AFEF649536F2235
+
+03-permission-denied.png
+AD0E136EEF6497D0374445CB0FA71C7A24C5571271B43BA59990768EAEDC5A3B
+
+05-lifecycle-resume.png
+7795CCBFCD520B01338A55B93A8EE0BAFD7EC1A6E58A6F6C50C2F33E61F0547E
+
+06-landscape.png
+E912074D747275DC8873E3F830AB70AEC72100E467240C2DF5A5690F843F659C
+```
+
+截图保存在 `experiments/screenshots/`，包含测试人员人脸，已在 `.gitignore` 中排除，避免提交到公开 Git 仓库。
+
 ## 尚未完成
 
-- 当前 `adb devices -l` 没有连接真机。
-- 未能完成 APK 真机安装和实时前置摄像头截图。
-- 未能验证具体手机的旋转方向、镜像方向和帧率。
+- 多脸截图：需要两个真实人脸同时进入前置摄像头，暂未采集。
 
-连接真机后需要补充：
-
-1. 无权限截图。
-2. 无脸预览截图。
-3. 单脸检测框和关键点截图。
-4. 多脸提示或框选截图。
-5. 检测耗时和 FPS 截图。
+第 2 周其余清单已经具备真机证据。
