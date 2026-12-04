@@ -255,3 +255,26 @@ $items | Format-List
 
 - 每次执行先核对输出中是否出现 `Windows Subsystem for Linux`。
 - 不把并行批次的空结果或退出码 1 当作项目文件不存在。
+
+### E014 锁屏状态下安装真机 APK 被拒绝
+
+**现象**
+
+- `adb install -r` 返回 `INSTALL_FAILED_ABORTED: User rejected permissions`。
+- 设备仍显示为 `device`，但电源状态为 `Asleep`、Keyguard 正在显示，ADB 截屏为全黑或空文件。
+
+**原因**
+
+- 手机处于锁屏/息屏状态，厂商 USB 安装确认或身份验证没有由用户完成。
+
+**正确做法**
+
+- 请用户先解锁手机并保持亮屏。
+- 重新执行 `adb devices -l`，确认状态仍为 `device`。
+- 在手机或投屏窗口中完成厂商安装确认后重新执行 `adb install -r`。
+- 不得绕过锁屏、身份验证或系统安全确认。
+
+**预防检查**
+
+- 安装 APK 前检查 `dumpsys power` 的 `mWakefulness` 和 `dumpsys window policy` 的 Keyguard 状态。
+- 截屏为空时先判断是否锁屏，不要把空截图当作 App 运行结果。

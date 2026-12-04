@@ -367,6 +367,7 @@ experiments/
 | 2026-12-04 | 将 README 同步到当前三模型、单进程版本；提交总计划、第 5-6 周计划和计划维护规则 | README 已包含当前环境、模型、构建、真机安装、使用流程、目录和限制；计划文档进入 Git | 真机验证、Android Studio/测试手机环境表、上游 commit 固定、双进程和后续实验仍未完成 | README 与源码、Gradle 配置、模型目录核对一致；使用 `git commit` 提交 `README.md`、`AGENTS.md`、`docs/project-master-plan.md`、`docs/week5-week6-plan.md` |
 | 2026-12-04 | 连接测试真机并补齐运行环境表 | 已记录 Android Studio 2025.3、JDK 21.0.7、Gradle 9.3.1、AGP 9.1.1、SDK 36.1，以及 vivo V2055A 的 Android 12/API 31、SM8250、ABI、RAM、屏幕和存储信息 | APK 尚未在当前真机安装运行；真机截图、视频和外设行为验证仍未完成 | `adb devices -l` 显示设备状态 `device`；读取 `ro.product.*`、`ro.build.version.*`、`ro.soc.model`、`/proc/meminfo`、`wm size`、`wm density`、`df -h /data` |
 | 2026-12-04 | 固定 EdgeFace、MiniFASNetV2 上游 commit，并记录 SCRFD 发布包哈希 | 两个源码归档、权重和许可证已验证；新增上游锁定表；下载转换脚本改为固定 commit 和哈希校验 | Python 转换依赖当前命令行环境不完整，尚未重新执行 ONNX 转换；现有 ONNX 哈希仍待转换复现确认 | `docs/upstream-lock.md`；GitHub API 返回 | 下载固定 commit 归档并计算 SHA-256，核对权重哈希与许可证 |
+| 2026-12-04 | 尝试完成第 2 周真机安装 | 已确认 APK 存在且设备在线；识别出安装被锁屏状态阻断 | 手机锁屏导致 `INSTALL_FAILED_ABORTED: User rejected permissions`；安装、App 启动和截图均未完成 | `adb install -r` 返回安装失败；`dumpsys power` 显示 `Asleep`，Keyguard 显示中，ADB 截屏为空 |
 
 ## 十四、后续更新规则
 
