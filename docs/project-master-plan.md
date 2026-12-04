@@ -42,6 +42,7 @@
 | 周次 | 任务 | 状态 | 当前证据 | 未完成事项 |
 |---|---|---|---|---|
 | 1 | Git 仓库、忽略规则和基础工程 | [x] | Git 仓库、Gradle 工程和 5 次功能提交 | 小组成员及分工尚未确认 |
+| 1 | 开发环境和目标真机记录 | [x] | README 已记录 Android Studio 2025.3、JDK 21.0.7、Gradle 9.3.1、SDK 36.1 和 vivo V2055A 实测属性 | 后续性能实验必须保持相同设备和 APK 版本 |
 | 1 | 项目计划、架构、模型对比、数据合规 | [x] | `docs/` 下已有对应文档 | 最终版本需在第 8 周合并进总报告 |
 | 1 | 三类模型调研、转换和许可证记录 | [x] | 模型哈希、转换脚本和第三方说明已记录 | 最终提交前复核再分发许可 |
 | 2 | 前置摄像头权限、预览、旋转和镜像 | [x] | `MainActivity.kt`、`RgbaBitmapConverter.kt` | 尚缺真机截图与旋转/镜像验证 |
@@ -364,6 +365,7 @@ experiments/
 |---|---|---|---|---|
 | 2026-12-03 | 建立总计划书，汇总 8 周流程和当前状态；新增第 5-6 周详细计划 | 总计划、当前状态、技术路线、验收清单和第 5-6 周计划已落盘 | 真机测试、双进程、IPC、线程池、Semaphore、Trace、性能基线、优化、报告和 PPT 均未完成 | 读取课程 PDF、README、现有源码和 Git 状态；`adb devices -l` 当前无设备 |
 | 2026-12-04 | 将 README 同步到当前三模型、单进程版本；提交总计划、第 5-6 周计划和计划维护规则 | README 已包含当前环境、模型、构建、真机安装、使用流程、目录和限制；计划文档进入 Git | 真机验证、Android Studio/测试手机环境表、上游 commit 固定、双进程和后续实验仍未完成 | README 与源码、Gradle 配置、模型目录核对一致；使用 `git commit` 提交 `README.md`、`AGENTS.md`、`docs/project-master-plan.md`、`docs/week5-week6-plan.md` |
+| 2026-12-04 | 连接测试真机并补齐运行环境表 | 已记录 Android Studio 2025.3、JDK 21.0.7、Gradle 9.3.1、AGP 9.1.1、SDK 36.1，以及 vivo V2055A 的 Android 12/API 31、SM8250、ABI、RAM、屏幕和存储信息 | APK 尚未在当前真机安装运行；真机截图、视频和外设行为验证仍未完成 | `adb devices -l` 显示设备状态 `device`；读取 `ro.product.*`、`ro.build.version.*`、`ro.soc.model`、`/proc/meminfo`、`wm size`、`wm density`、`df -h /data` |
 
 ## 十四、后续更新规则
 

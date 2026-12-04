@@ -9,18 +9,31 @@
 - `docs/project-master-plan.md`
 - `docs/week5-week6-plan.md`
 
-## 环境
+## 实测环境
 
-- Windows 10/11，PowerShell
-- JDK 17 源码兼容级别，当前命令行验证使用 JDK 21
-- Gradle 9.3.1、Android Gradle Plugin 9.1.1
-- Android SDK 36.1
-- CameraX 1.7.0
-- ONNX Runtime Android 1.32.0
-- Android 真机，Android 7.0（API 24）及以上
-- `arm64-v8a`、`armeabi-v7a`
+验证日期：2026-12-04
 
-`local.properties` 中的 `sdk.dir` 必须指向本机 Android SDK。Android Studio 版本和最终测试手机型号尚未固定，需要在真机验收前补充记录。
+| 项目 | 实测值 | 验证方式 |
+|---|---|---|
+| 开发系统 | Windows 11，10.0 amd64 | Gradle 环境信息 |
+| Android Studio | 2025.3 | 本机安装信息 |
+| JDK | 21.0.7，源码/目标兼容级别为 Java 17 | `java -version` 和 Gradle 配置 |
+| Gradle / AGP | 9.3.1 / 9.1.1 | Wrapper 和根工程配置 |
+| compileSdk / targetSdk / minSdk | 36.1 / 36.1 / 24 | `app/build.gradle.kts` |
+| Android SDK 平台 | `android-34`、`android-36.1` | SDK `platforms` 目录 |
+| CameraX | 1.7.0 | Gradle 依赖 |
+| ONNX Runtime Android | 1.32.0 | Gradle 依赖 |
+| 测试手机 | vivo V2055A，设备代号 `PD2055` | `adb devices -l`、系统属性 |
+| 手机系统 | Android 12，API 31 | 系统属性 |
+| SoC | Qualcomm SM8250 | `ro.soc.model` |
+| 主 ABI | `arm64-v8a` | 系统属性 |
+| 支持的 ABI | `arm64-v8a, armeabi-v7a, armeabi` | 系统属性 |
+| 运行内存 | 7,833,464 kB，约 7.47 GiB | `/proc/meminfo` |
+| 屏幕 | 1080×2400，480 dpi | `wm size`、`wm density` |
+| 数据分区 | 224 GB，剩余约 34 GB | `df -h /data` |
+| ADB 状态 | `device` | `adb devices -l` |
+
+`local.properties` 中的 `sdk.dir` 必须指向本机 Android SDK。后续验收和性能实验应继续使用上述测试设备与固定 APK 版本。
 
 ## 模型
 
