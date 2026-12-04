@@ -47,6 +47,14 @@
 
 模型文件位于 `app/src/main/assets/models/`，ONNX 权重被 `.gitignore` 排除，不直接提交到 Git。
 
+上游源码版本已固定：
+
+- EdgeFace：`ba955538e06a03249ce4f6a3217a1031b44b631f`
+- MiniFASNetV2：`b6d5f04ad78778917853b25c778acef6d5626d15`
+- SCRFD：InsightFace `v0.7` 的 `buffalo_s.zip`
+
+完整 commit、归档哈希、权重哈希和许可证记录见 `docs/upstream-lock.md`。
+
 获取 SCRFD：
 
 ```powershell
@@ -176,6 +184,7 @@ app/src/main/java/com/swu/os/facelite/
 - `docs/architecture.md`：目标架构和数据流
 - `docs/data-compliance.md`：数据最小化和隐私边界
 - `docs/model-comparison.md`：三类模型对比
+- `docs/upstream-lock.md`：上游 commit、归档和模型哈希
 - `docs/open-source-references.md`：开源来源和复用边界
 - `docs/week1-project-plan.md`：周计划和验收清单
 - `docs/week2-verification.md`：模型和检测验证
