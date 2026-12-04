@@ -369,6 +369,7 @@ experiments/
 | 2026-12-04 | 固定 EdgeFace、MiniFASNetV2 上游 commit，并记录 SCRFD 发布包哈希 | 两个源码归档、权重和许可证已验证；新增上游锁定表；下载转换脚本改为固定 commit 和哈希校验 | Python 转换依赖当前命令行环境不完整，尚未重新执行 ONNX 转换；现有 ONNX 哈希仍待转换复现确认 | `docs/upstream-lock.md`；GitHub API 返回 | 下载固定 commit 归档并计算 SHA-256，核对权重哈希与许可证 |
 | 2026-12-04 | 尝试完成第 2 周真机安装 | 已确认 APK 存在且设备在线；识别出安装被锁屏状态阻断 | 手机锁屏导致 `INSTALL_FAILED_ABORTED: User rejected permissions`；安装、App 启动和截图均未完成 | `adb install -r` 返回安装失败；`dumpsys power` 显示 `Asleep`，Keyguard 显示中，ADB 截屏为空 |
 | 2026-12-04 | 完成第 2 周真机安装、权限和检测验证，并同步 README、周计划和截图保护规则 | APK 0.4.0 安装成功；获取权限请求/拒绝、无脸、单脸、横屏、前后台恢复截图；真机运行达到约 9.9-10.6 FPS；含人脸的原始截图已加入 `.gitignore` | 多脸截图需要两个真实人脸同时入镜，尚未完成 | `docs/week2-verification.md`；`experiments/screenshots/` 本地证据目录及截图 SHA-256；CameraX 切后台断开记录 |
+| 2026-12-04 | 查找并保存合规的多脸测试输入 | 已下载 NASA Apollo 11 三人合影，记录 NASA ID、来源、尺寸和 SHA-256 | 该图只是拍摄目标，仍需用 FaceLite 前置摄像头拍摄并保存真实多脸截图 | `experiments/test-inputs/README.md`；`nasa-apollo11-crew-8903695.jpg`；SHA-256 `535C8478166800139D1B33695F96337BDAE677C708AAB2CF760FC556885ADA43` |
 
 ## 十四、后续更新规则
 
