@@ -41,7 +41,7 @@
 
 | 周次 | 任务 | 状态 | 当前证据 | 未完成事项 |
 |---|---|---|---|---|
-| 1 | Git 仓库、忽略规则和基础工程 | [x] | Git 仓库、Gradle 工程和多次阶段性提交 | 小组成员及分工尚未确认 |
+| 1 | Git 仓库、忽略规则和基础工程 | [x] | Git 仓库、Gradle 工程、阶段性提交和 `docs/contributions.md` 分工记录 | 当前按单人项目登记；若实际为小组需补充成员姓名 |
 | 1 | 开发环境和目标真机记录 | [x] | README 已记录 Android Studio 2025.3、JDK 21.0.7、Gradle 9.3.1、SDK 36.1 和 vivo V2055A 实测属性 | 后续性能实验必须保持相同设备和 APK 版本 |
 | 1 | 项目计划、架构、模型对比、数据合规 | [x] | `docs/` 下已有对应文档 | 最终版本需在第 8 周合并进总报告 |
 | 1 | 三类模型调研、转换和许可证记录 | [x] | 模型哈希、固定上游 commit、归档哈希、转换脚本和第三方说明已记录 | 最终提交前复核再分发许可 |
@@ -75,7 +75,7 @@
 1. 0.6.0 的第 5-6 周代码已完成并通过 Debug 编译，但按本次范围没有进行真机与性能验证。
 2. 第 6 周基线 CSV、Perfetto Trace 和配置对照尚未产生真实数据。
 3. 没有固定测试集和足够对照样本，识别、活体指标目前只能作为初步验证。
-4. 小组成员及个人贡献尚未确认；若为单人项目，应在 README 和报告中明确说明。
+4. 当前按单人项目登记；若学校材料要求真实姓名，需替换 Git 账号 `nanmengyu1`。
 
 ## 四、总体技术路线
 
@@ -373,6 +373,7 @@ experiments/
 | 2026-12-09 | 修复 Activity 销毁与 ONNX Session 并发关闭崩溃 | `CameraAnalysis` 推理结束后再关闭模型；3 次前后台切换和多次横竖屏旋转后应用持续存活 | 多脸场景仍待实际采集 | `app/src/main/java/com/swu/os/facelite/MainActivity.kt`；`assembleDebug` 与单元测试通过；`logcat` 无 `FATAL EXCEPTION`、`SIGABRT` 或 destroyed mutex |
 | 2026-12-09 | 归档用户提供的实际 FaceLite 多脸截图并完成第 2 周验收 | `04-multiface.jpg` 显示 `人脸 3`，三个检测框、15 个关键点、置信度 0.820/0.869/0.806、检测 96 ms、8.6 FPS | 第 2 周无剩余任务；后续进入第 3 周真机识别与活体回归 | 截图大小 151,125 bytes，864x1920，SHA-256 `2E420FFF6A0349BBDFE8CED6CC84E19431655C1881919BC4ACA4901A6E7657D1` |
 | 2026-12-09 | 实现第 5 周系统机制和第 6 周观测基础设施 | 0.6.0 已包含 AIDL 双进程、单/双模式、线程池、Semaphore、有界队列、PID/TID、状态页、超时重连、事件时间戳、CSV 和 Perfetto 脚本；Debug 构建成功 | 按本次“不包含验证”范围，未安装运行 0.6.0，未采集 Trace、CSV、CPU/内存或配置对照数据 | `docs/week5-week6-implementation.md`、`docs/io-event-chain.md`；`.\gradlew.bat :app:assembleDebug` 成功；APK 版本 0.6.0、versionCode 2 |
+| 2026-12-09 | 补齐项目分工与 commit 对应 | 根据 Git 历史登记为单人项目，列出负责模块、主要文件、代表性 commit 和完整提交范围 | 如学校要求真实姓名，需将 `nanmengyu1` 替换；如实际为多人小组，需追加其他成员记录 | `docs/contributions.md`；`git shortlog -sne --all` 显示一个人类提交账号和开发辅助身份 |
 
 ## 十四、后续更新规则
 

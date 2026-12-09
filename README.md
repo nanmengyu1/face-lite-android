@@ -8,6 +8,7 @@
 
 - `docs/project-master-plan.md`
 - `docs/week5-week6-plan.md`
+- `docs/contributions.md`
 
 ## 实测环境
 
@@ -213,5 +214,6 @@ app/src/main/java/com/swu/os/facelite/
 - `docs/week5-week6-plan.md`：操作系统机制和性能基线计划
 - `docs/week5-week6-implementation.md`：第 5-6 周代码实现记录
 - `docs/io-event-chain.md`：摄像头 I/O、Binder 和推理事件链
+- `docs/contributions.md`：成员分工、模块和 commit 对应
 - `docs/project-master-plan.md`：总计划和任务状态
 - `THIRD_PARTY_NOTICES.md`：第三方许可说明
