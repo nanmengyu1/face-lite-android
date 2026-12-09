@@ -120,6 +120,7 @@ firstInstallTime: 2026-12-04 22:28:53
 | 权限拒绝 | 撤销权限后启动，界面显示“没有摄像头权限，请在系统设置中允许 FaceLite 使用摄像头” | `03-permission-denied.png` |
 | 无脸 | 状态显示“人脸 0”“活体：等待单张人脸”，检测约 94 ms、9.9 FPS | `01-no-face.png`、`07-portrait-current.png` |
 | 单脸检测 | 状态显示“人脸 1”，检测框和五点覆盖人脸；置信度约 0.838，真人概率 1.00 | `02-single-face.png` |
+| 多脸检测 | 状态显示“人脸 3”；三个检测框和每个框内的 5 个关键点均可见；置信度为 0.820、0.869、0.806；检测 96 ms、8.6 FPS | `04-multiface.jpg` |
 | 横屏 | App 正常显示为横屏布局，未崩溃；覆盖层与控件适配可用 | `06-landscape.png` |
 | 前后台 | 切后台后 CameraX 客户端断开；返回前台后恢复预览和检测 | `05-lifecycle-resume.png` |
 | 前摄镜像 | 单脸截图中的检测框和五个关键点与实际人脸方向一致，未发现水平错位 | `02-single-face.png` |
@@ -141,6 +142,9 @@ AD0E136EEF6497D0374445CB0FA71C7A24C5571271B43BA59990768EAEDC5A3B
 
 06-landscape.png
 E912074D747275DC8873E3F830AB70AEC72100E467240C2DF5A5690F843F659C
+
+04-multiface.jpg
+2E420FFF6A0349BBDFE8CED6CC84E19431655C1881919BC4ACA4901A6E7657D1
 ```
 
 截图保存在 `experiments/screenshots/`，包含测试人员人脸，已在 `.gitignore` 中排除，避免提交到公开 Git 仓库。
@@ -178,8 +182,6 @@ Application PID: 25446，持续存活
 FATAL EXCEPTION / SIGABRT / destroyed mutex: 未发现
 ```
 
-## 尚未完成
+## 结论
 
-- 多脸截图：需要两个或更多真实人脸同时进入前置摄像头，暂未采集。
-
-第 2 周其余清单已经具备真机证据。
+第 2 周清单已全部完成。检测基线已在 vivo V2055A 真机上验证，具有无脸、单脸、多脸、权限拒绝、横屏和前后台恢复证据。
