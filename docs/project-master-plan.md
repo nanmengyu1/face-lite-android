@@ -48,12 +48,12 @@
 | 2 | 前置摄像头权限、预览、旋转和镜像 | [x] | `MainActivity.kt`、`RgbaBitmapConverter.kt` | 尚缺真机截图与旋转/镜像验证 |
 | 2 | SCRFD 预处理、解码、NMS 和绘制 | [x] | 检测代码、2 个单元测试和桌面推理记录；真机已验证无脸、单脸和 3 张人脸 | 无 |
 | 2 | 真机安装、运行和截图 | [x] | FaceLite 0.4.0 已安装运行；已采集权限请求、权限拒绝、无脸、单脸、多脸、横屏和前后台恢复截图；修复 ONNX Session 生命周期崩溃并通过压力测试 | 无 |
-| 3 | 五点对齐、EdgeFace 注册和识别 | [x] | `FaceAligner.kt`、`EdgeFaceDetector.kt`、模板存储 | 真机注册/识别截图及扩大样本阈值验证 |
-| 3 | 未知身份拒识和模板删除 | [x] | 阈值匹配和本地模板删除逻辑 | 真机删除、重启恢复及重复注册测试 |
-| 3 | 准确率、误接受和误拒绝数据 | [ ] | 仅有少量测试图相似度 | 建立固定测试集并记录 FNMR/FMR 或等价指标 |
-| 4 | MiniFASNetV2 推理和多帧稳定 | [x] | 活体检测、五帧中三帧稳定逻辑和样例验证 | 真人、打印照片、屏幕回放的真机测试 |
+| 3 | 五点对齐、EdgeFace 注册和识别 | [x] | `FaceAligner.kt`、`EdgeFaceDetector.kt`、模板存储；`docs/week3-week4-verification.md` 记录真机注册、同人识别 7 帧相似度 0.64–0.84 | 多光照、遮挡、戴眼镜条件下的阈值复测未做 |
+| 3 | 未知身份拒识和模板删除 | [x] | 阈值匹配和本地模板删除逻辑；真机验证删除、`force-stop` 重启恢复、同名重复注册覆盖、空列表 Toast | 无 |
+| 3 | 准确率、误接受和误拒绝数据 | [ ] | 仅有少量测试图相似度 | 建立多身份测试集并记录 FNMR/FMR；现场仅一名测试人员，无法构成负样本对 |
+| 4 | MiniFASNetV2 推理和多帧稳定 | [x] | 活体检测、五帧中三帧稳定逻辑；真机三场景：真人 0.999（14 帧）、打印照片 0.010（10 帧）、屏幕回放 0.000（10 帧） | 无 |
 | 4 | 三模型完整流水线 | [x] | `FacePipeline.kt` 已串联检测、活体、对齐和识别 | 当前仍是单进程、单线程顺序执行 |
-| 4 | 真机运行视频和阶段延迟记录 | [ ] | 当前无真机证据 | 连接真机后录制三类功能和多帧延迟 |
+| 4 | 真机运行视频和阶段延迟记录 | [ ] | 阶段延迟已记录（检测均值 135.8–169.0 ms，全流程 9.4–32.9 ms，见 `week3-week4-verification.md`） | 设备 EMUI 14.2.0 无 `screenrecord`，运行视频未录制 |
 | 5 | AIDL 和独立 `:inference` 进程 | [x] | 已新增 AIDL、InferenceService、`:inference` 进程、本地/远端客户端，Debug 编译通过 | 按本次范围未做真机进程验证 |
 | 5 | 推理线程池和线程命名 | [x] | 已实现 1/2/4 工作线程配置和 `InferenceWorker-N`；每线程独立 FacePipeline | 按本次范围未做 CPU/调度验证 |
 | 5 | Semaphore、有界队列和丢帧 | [x] | 客户端和服务端分别使用 Semaphore；服务端使用有界队列、拒绝策略和计数 | 按本次范围未做背压实验 |
@@ -374,6 +374,7 @@ experiments/
 | 2026-12-09 | 归档用户提供的实际 FaceLite 多脸截图并完成第 2 周验收 | `04-multiface.jpg` 显示 `人脸 3`，三个检测框、15 个关键点、置信度 0.820/0.869/0.806、检测 96 ms、8.6 FPS | 第 2 周无剩余任务；后续进入第 3 周真机识别与活体回归 | 截图大小 151,125 bytes，864x1920，SHA-256 `2E420FFF6A0349BBDFE8CED6CC84E19431655C1881919BC4ACA4901A6E7657D1` |
 | 2026-12-09 | 实现第 5 周系统机制和第 6 周观测基础设施 | 0.6.0 已包含 AIDL 双进程、单/双模式、线程池、Semaphore、有界队列、PID/TID、状态页、超时重连、事件时间戳、CSV 和 Perfetto 脚本；Debug 构建成功 | 按本次“不包含验证”范围，未安装运行 0.6.0，未采集 Trace、CSV、CPU/内存或配置对照数据 | `docs/week5-week6-implementation.md`、`docs/io-event-chain.md`；`.\gradlew.bat :app:assembleDebug` 成功；APK 版本 0.6.0、versionCode 2 |
 | 2026-12-09 | 补齐项目分工与 commit 对应 | 根据 Git 历史登记为单人项目，列出负责模块、主要文件、代表性 commit 和完整提交范围 | 如学校要求真实姓名，需将 `nanmengyu1` 替换；如实际为多人小组，需追加其他成员记录 | `docs/contributions.md`；`git shortlog -sne --all` 显示一个人类提交账号和开发辅助身份 |
+| 2026-12-09 | 在 HUAWEI ADY-AL00 上完成第 3-4 周真机验证并补齐环境 | 环境打通（JDK 21.0.11、Gradle 9.3.1、android-36.1、build-tools 36.1.0）；三个 ONNX 重新生成并校验（EdgeFace 1.97e-06、MiniFASNetV2 7.15e-07）；APK 构建安装；第 3 周注册/识别/覆盖/删除/重启/空列表/暂停全部通过；第 4 周真人 0.999、打印照片 0.010、屏幕回放 0.000 | FMR/FNMR 仍缺多身份样本；运行视频因设备无 `screenrecord` 未录；多光照与遮挡未复测 | `docs/week3-week4-verification.md`；`experiments/week3-recognition-samples.csv`；`experiments/week4-liveness-summary.csv`；`experiments/screenshots/w3-*.jpg`、`w4-*.jpg` |
 
 ## 十四、后续更新规则
 
