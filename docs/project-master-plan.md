@@ -371,6 +371,7 @@ experiments/
 | 2026-12-04 | 查找并保存合规的多脸测试输入 | 已下载 NASA Apollo 11 三人合影，记录 NASA ID、来源、尺寸和 SHA-256 | 该图只是拍摄目标，仍需用 FaceLite 前置摄像头拍摄并保存真实多脸截图 | `experiments/test-inputs/README.md`；`nasa-apollo11-crew-8903695.jpg`；SHA-256 `535C8478166800139D1B33695F96337BDAE677C708AAB2CF760FC556885ADA43` |
 | 2026-12-09 | 修复 Activity 销毁与 ONNX Session 并发关闭崩溃 | `CameraAnalysis` 推理结束后再关闭模型；3 次前后台切换和多次横竖屏旋转后应用持续存活 | 多脸场景仍待实际采集 | `app/src/main/java/com/swu/os/facelite/MainActivity.kt`；`assembleDebug` 与单元测试通过；`logcat` 无 `FATAL EXCEPTION`、`SIGABRT` 或 destroyed mutex |
 | 2026-12-09 | 归档用户提供的实际 FaceLite 多脸截图并完成第 2 周验收 | `04-multiface.jpg` 显示 `人脸 3`，三个检测框、15 个关键点、置信度 0.820/0.869/0.806、检测 96 ms、8.6 FPS | 第 2 周无剩余任务；后续进入第 3 周真机识别与活体回归 | 截图大小 151,125 bytes，864x1920，SHA-256 `2E420FFF6A0349BBDFE8CED6CC84E19431655C1881919BC4ACA4901A6E7657D1` |
+| 2026-12-09 | 连通 GitHub 远端、克隆工程到本地并建立 `xier` 工作分支；新增负责人与已完成模块清单 | SSH 经 `ssh.github.com:443` 认证为 `Li-chenjunxu`，`git clone` 成功；`xier` 从 `master` 145ddce 切出；新增 `负责人与已完成模块.txt`，按源码目录汇总 11 项已完成模块与 17 项未开始模块 | 小组成员及个人贡献仍未确认；第 3-4 周精度与真机视频证据仍缺；第 5-8 周 17 项任务均未开始 | `ssh -T git@github.com`；`git ls-remote`、`git clone`、`git branch -vv` 输出；`负责人与已完成模块.txt` |
 
 ## 十四、后续更新规则
 

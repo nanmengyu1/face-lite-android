@@ -1,0 +1,114 @@
+FaceLite 项目 —— 负责人与当前完成模块
+======================================
+
+生成日期：2026-12-09
+当前分支：xier（基于 master，提交 145ddce）
+远端仓库：git@github.com:nanmengyu1/face-lite-android.git
+事实来源：docs/project-master-plan.md（当前状态总表、最新变更记录）、
+          app/src/main/java/com/swu/os/facelite/ 源码目录、git log、docs 下各周验证记录
+
+一、负责人
+----------
+项目负责人：李陈俊旭
+  Git 提交身份：李陈俊旭 <2476204518@qq.com>
+  GitHub 登录账号：Li-chenjunxu（ssh -T git@github.com 已认证通过）
+  承担范围：第 1-4 周全部已完成模块的代码实现、工程构建、真机验证与文档维护；
+            本次连接远端仓库、克隆工程并建立 xier 分支。
+
+小组成员与分工：尚未确认。
+  docs/project-master-plan.md「当前主要阻塞」第 3 条写明：小组成员及个人贡献尚未确认；
+  若为单人项目，应在 README 和报告中明确说明。
+  现有提交作者仅见 nanmengyu1 与 Codex Workspace，未见其他成员的分工或提交记录。
+
+二、当前已完成的模块（第 1-4 周，状态总表 11/28 项为 [x]）
+------------------------------------------------------------
+1) 工程与构建
+   文件：settings.gradle.kts、build.gradle.kts、app/build.gradle.kts、gradle.properties、gradlew、gradlew.bat
+   内容：Android/Kotlin 单模块工程；Gradle 9.3.1 + AGP 9.1.1 + JDK 21（源码/目标兼容级别 Java 17）；
+         compileSdk / targetSdk 36.1，minSdk 24。
+
+2) 摄像头采集（camera）
+   文件：MainActivity.kt、camera/RgbaBitmapConverter.kt
+   内容：CameraX 前置摄像头预览、运行时相机权限申请、画面旋转与镜像、
+         ImageAnalysis 单线程取帧、YUV→RGBA→Bitmap 转换。
+
+3) 人脸检测（detection）
+   文件：detection/ScrfdDetector.kt、detection/ScrfdPostProcessor.kt、detection/FaceDetection.kt
+   内容：SCRFD-500M-KPS ONNX 推理、letterbox 预处理、多尺度分数图解码、
+         置信度过滤、NMS、边界框与五点关键点输出。
+
+4) 检测结果绘制（ui）
+   文件：ui/DetectionOverlayView.kt
+   内容：检测框、五点关键点、置信度、检测耗时与 FPS 的叠加显示。
+
+5) 人脸对齐（alignment）
+   文件：alignment/FaceAligner.kt
+   内容：依据五点关键点做仿射变换，对齐并裁剪为 112x112，作为 EdgeFace 输入。
+
+6) 人脸识别（recognition）
+   文件：recognition/EdgeFaceDetector.kt、recognition/IdentityMatcher.kt、recognition/EmbeddingStore.kt
+   内容：EdgeFace-XXS 提取 512 维特征并 L2 归一化；余弦相似度匹配与阈值判定；
+         本地模板注册、覆盖重复模板、删除与持久化（含未知身份拒识）。
+
+7) 静默活体检测（liveness）
+   文件：liveness/LivenessDetector.kt、liveness/LivenessSmoother.kt
+   内容：MiniFASNetV2（80x80 输入、BGR 通道、[0,255] 像素范围）推理；
+         五帧中三帧结果一致才输出稳定判定。
+
+8) 单进程流水线（pipeline）
+   文件：pipeline/FacePipeline.kt
+   内容：串联「检测 → 活体 → 对齐 → 特征提取 → 匹配」；
+         对外提供 process()、模板列举 templateNames()、deleteTemplate()，
+         并按推理顺序关闭三个 ONNX Session。
+
+9) 真机运行与第 2 周验收
+   证据：docs/week2-verification.md、experiments/screenshots/04-multiface.jpg、
+         experiments/test-inputs/README.md
+   说明：FaceLite 0.4.0 在 vivo V2055A（Android 12 / API 31）安装运行；
+         已采集权限允许/拒绝、无脸、单脸、多脸、横屏、前后台恢复截图；
+         多脸截图显示「人脸 3」、3 个检测框、15 个关键点、置信度 0.820/0.869/0.806、
+         检测 96 ms、8.6 FPS；已修复 Activity 销毁与 ONNX Session 并发关闭崩溃。
+
+10) 单元测试
+    文件：app/src/test/java/com/swu/os/facelite/detection/ScrfdPostProcessorTest.kt、
+          app/src/test/java/com/swu/os/facelite/liveness/LivenessSmootherTest.kt、
+          app/src/test/java/com/swu/os/facelite/recognition/IdentityMatcherTest.kt
+    覆盖：分数图解码与 NMS、多帧稳定判定、余弦匹配与阈值逻辑。
+
+11) 计划与文档体系
+    文件：README.md、AGENTS.md、THIRD_PARTY_NOTICES.md，docs/ 下 10 份文档
+    内容：8 周总计划与状态总表、系统架构、模型对比、数据合规、上游 commit 与哈希锁定、
+          各周计划与验证记录。
+
+三、已完成但证据不完整、尚不能算验收通过的模块
+----------------------------------------------
+- 识别精度数据：仅有少量测试图相似度，缺固定测试集与 FNMR/FMR（或等价指标）。
+  对应第 3 周未完成项「准确率、误接受和误拒绝数据」。
+- 活体精度数据：真人/打印照片/屏幕回放仅有样例验证，缺真机三场景系统测试。
+  对应第 4 周未完成项。
+- 真机视频与阶段延迟：无运行视频，无逐阶段延迟原始数据。
+  对应第 4 周未完成项「真机运行视频和阶段延迟记录」。
+
+四、完全未开始的模块（第 5-8 周，状态总表 17/28 项为 [ ]）
+------------------------------------------------------------
+- ipc/：AIDL 接口、:inference 独立进程、Binder 客户端 —— 目录尚未创建，
+  AndroidManifest.xml 中无服务进程声明。
+- scheduling/：固定推理线程池（支持 1/2/4 可切换）、Semaphore、
+  有界在途队列与丢帧策略 —— 尚未创建。
+- telemetry/：PID/TID、请求编号、IPC 时间戳、连接状态、异常与重连日志 —— 尚未创建。
+- 系统运行状态/调试页面：进程、线程池、可用许可、在途任务、队列、丢帧、阶段耗时 —— 未实现。
+- 第 6 周：摄像头 I/O 事件链埋点、Perfetto/Profiler Trace、基线原始 CSV 与四组对照实验 —— 未开始。
+- 第 7 周：模型侧优化（FP16/INT8/图优化等）、系统侧优化、优化前后重复测试与误差分析 —— 未开始。
+- 第 8 周：最终 APK 与工程冻结、Word 实验报告、15-20 页 PPT、现场演示 —— 未开始。
+
+五、当前架构限制（摘自计划书）
+------------------------------
+- 全部推理在 CameraAnalysis 单线程内顺序执行，单进程、无推理线程池。
+- 仅依赖 CameraX KEEP_ONLY_LATEST，未实际使用 Semaphore，无有界队列、无丢帧统计。
+- 无跨进程边界，无 Binder 请求编号、IPC 时延、连接状态与重连机制。
+
+六、维护说明
+------------
+- 本文件只记录「谁负责」和「哪些模块已完成」，任务状态的权威来源仍是
+  docs/project-master-plan.md 的「当前状态总表」和「最新变更记录」。
+- 每次完成新的模块或接口后，需同时更新本文件第三节/第四节与总计划状态总表。
