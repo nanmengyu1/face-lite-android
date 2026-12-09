@@ -145,8 +145,41 @@ E912074D747275DC8873E3F830AB70AEC72100E467240C2DF5A5690F843F659C
 
 截图保存在 `experiments/screenshots/`，包含测试人员人脸，已在 `.gitignore` 中排除，避免提交到公开 Git 仓库。
 
+## 生命周期崩溃修复
+
+验证日期：2026-12-09
+
+真机发现 FaceLite 偶发原生崩溃，tombstone 关键信息为：
+
+```text
+Abort message: FORTIFY: pthread_mutex_lock called on a destroyed mutex
+Cmdline: com.swu.os.facelite
+name: CameraAnalysis
+backtrace: libonnxruntime.so -> ScrfdDetector.detect
+```
+
+根因是 `MainActivity.onDestroy()` 直接关闭 `FacePipeline`，而 `CameraAnalysis` 线程可能仍在执行 ONNX Runtime 推理。
+
+修复内容：
+
+- 销毁时先清除 CameraX analyzer 并解绑用例。
+- 使用 `destroyed` 标志停止新帧处理和销毁后的 UI 更新。
+- 将 `FacePipeline.close()` 投递到同一个单线程 Executor。
+- 当前推理结束后再关闭 ONNX Session，随后调用 `shutdown()`。
+
+验证结果：
+
+```text
+Unit tests: PASS
+assembleDebug: BUILD SUCCESSFUL
+Lifecycle stress: 3 次前后台切换
+Rotation stress: 横屏/竖屏各两次
+Application PID: 25446，持续存活
+FATAL EXCEPTION / SIGABRT / destroyed mutex: 未发现
+```
+
 ## 尚未完成
 
-- 多脸截图：需要两个真实人脸同时进入前置摄像头，暂未采集。
+- 多脸截图：需要两个或更多真实人脸同时进入前置摄像头，暂未采集。
 
 第 2 周其余清单已经具备真机证据。

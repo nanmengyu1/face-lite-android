@@ -164,6 +164,7 @@ app/src/main/java/com/swu/os/facelite/
 - SCRFD、EdgeFace 和 MiniFASNetV2 的模型哈希与桌面样例验证。
 - SCRFD 后处理、活体平滑和身份匹配单元测试。
 - Debug APK 构建成功，并包含三个 ONNX 模型和 ONNX Runtime 本地库。
+- 修复 Activity 销毁与 ONNX Session 并发关闭导致的原生崩溃；真机多次前后台切换和横竖屏旋转后保持运行。
 
 尚未完成：
 

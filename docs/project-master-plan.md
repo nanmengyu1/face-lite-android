@@ -47,7 +47,7 @@
 | 1 | 三类模型调研、转换和许可证记录 | [x] | 模型哈希、固定上游 commit、归档哈希、转换脚本和第三方说明已记录 | 最终提交前复核再分发许可 |
 | 2 | 前置摄像头权限、预览、旋转和镜像 | [x] | `MainActivity.kt`、`RgbaBitmapConverter.kt` | 尚缺真机截图与旋转/镜像验证 |
 | 2 | SCRFD 预处理、解码、NMS 和绘制 | [x] | 检测代码、2 个单元测试、桌面推理记录和真机单脸/无脸证据 | 尚缺多脸真机证据 |
-| 2 | 真机安装、运行和截图 | [ ] | FaceLite 0.4.0 已安装运行；已采集权限请求、权限拒绝、无脸、单脸、横屏和前后台恢复截图 | 仅缺两个真实人脸同时入镜的多脸截图 |
+| 2 | 真机安装、运行和截图 | [ ] | FaceLite 0.4.0 已安装运行；已采集权限请求、权限拒绝、无脸、单脸、横屏和前后台恢复截图；修复 ONNX Session 生命周期崩溃并通过压力测试 | 仅缺两个或更多真实人脸同时入镜的多脸截图 |
 | 3 | 五点对齐、EdgeFace 注册和识别 | [x] | `FaceAligner.kt`、`EdgeFaceDetector.kt`、模板存储 | 真机注册/识别截图及扩大样本阈值验证 |
 | 3 | 未知身份拒识和模板删除 | [x] | 阈值匹配和本地模板删除逻辑 | 真机删除、重启恢复及重复注册测试 |
 | 3 | 准确率、误接受和误拒绝数据 | [ ] | 仅有少量测试图相似度 | 建立固定测试集并记录 FNMR/FMR 或等价指标 |
@@ -370,6 +370,7 @@ experiments/
 | 2026-12-04 | 尝试完成第 2 周真机安装 | 已确认 APK 存在且设备在线；识别出安装被锁屏状态阻断 | 手机锁屏导致 `INSTALL_FAILED_ABORTED: User rejected permissions`；安装、App 启动和截图均未完成 | `adb install -r` 返回安装失败；`dumpsys power` 显示 `Asleep`，Keyguard 显示中，ADB 截屏为空 |
 | 2026-12-04 | 完成第 2 周真机安装、权限和检测验证，并同步 README、周计划和截图保护规则 | APK 0.4.0 安装成功；获取权限请求/拒绝、无脸、单脸、横屏、前后台恢复截图；真机运行达到约 9.9-10.6 FPS；含人脸的原始截图已加入 `.gitignore` | 多脸截图需要两个真实人脸同时入镜，尚未完成 | `docs/week2-verification.md`；`experiments/screenshots/` 本地证据目录及截图 SHA-256；CameraX 切后台断开记录 |
 | 2026-12-04 | 查找并保存合规的多脸测试输入 | 已下载 NASA Apollo 11 三人合影，记录 NASA ID、来源、尺寸和 SHA-256 | 该图只是拍摄目标，仍需用 FaceLite 前置摄像头拍摄并保存真实多脸截图 | `experiments/test-inputs/README.md`；`nasa-apollo11-crew-8903695.jpg`；SHA-256 `535C8478166800139D1B33695F96337BDAE677C708AAB2CF760FC556885ADA43` |
+| 2026-12-09 | 修复 Activity 销毁与 ONNX Session 并发关闭崩溃 | `CameraAnalysis` 推理结束后再关闭模型；3 次前后台切换和多次横竖屏旋转后应用持续存活 | 多脸场景仍待实际采集 | `app/src/main/java/com/swu/os/facelite/MainActivity.kt`；`assembleDebug` 与单元测试通过；`logcat` 无 `FATAL EXCEPTION`、`SIGABRT` 或 destroyed mutex |
 
 ## 十四、后续更新规则
 

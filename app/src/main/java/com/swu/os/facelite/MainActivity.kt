@@ -52,9 +52,14 @@ class MainActivity : ComponentActivity() {
     private var lastIdentityLabel = "身份：未识别"
     private var lastDetectionMs = 0L
     private var lastHeavyMs = 0L
+    private var cameraProvider: ProcessCameraProvider? = null
+    private var imageAnalysis: ImageAnalysis? = null
 
     @Volatile
     private var pipeline: FacePipeline? = null
+
+    @Volatile
+    private var destroyed = false
 
     @Volatile
     private var pendingRegistrationName: String? = null
@@ -82,9 +87,20 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        pipeline?.close()
-        pipeline = null
-        cameraExecutor.shutdownNow()
+        destroyed = true
+        imageAnalysis?.clearAnalyzer()
+        imageAnalysis = null
+        try {
+            cameraProvider?.unbindAll()
+        } catch (_: Throwable) {
+            // Lifecycle teardown must continue even if CameraX is already released.
+        }
+        cameraProvider = null
+        cameraExecutor.execute {
+            pipeline?.close()
+            pipeline = null
+        }
+        cameraExecutor.shutdown()
         super.onDestroy()
     }
 
@@ -218,6 +234,10 @@ class MainActivity : ComponentActivity() {
             {
                 try {
                     val provider = providerFuture.get()
+                    if (destroyed) {
+                        provider.unbindAll()
+                        return@addListener
+                    }
                     val preview = Preview.Builder().build().also {
                         it.setSurfaceProvider(previewView.surfaceProvider)
                     }
@@ -239,6 +259,8 @@ class MainActivity : ComponentActivity() {
                             imageAnalysis.setAnalyzer(cameraExecutor, ::analyzeFrame)
                         }
 
+                    cameraProvider = provider
+                    imageAnalysis = analysis
                     provider.unbindAll()
                     provider.bindToLifecycle(
                         this,
@@ -257,6 +279,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun analyzeFrame(image: ImageProxy) {
+        if (destroyed) {
+            image.close()
+            return
+        }
         val bitmap = try {
             RgbaBitmapConverter.convert(image, mirrorHorizontally = true)
         } catch (error: Throwable) {
@@ -331,8 +357,10 @@ class MainActivity : ComponentActivity() {
             lastStatsTime = now
             lastStatsFrames = completedFrames.get()
         }
+        if (destroyed) return
         val faceCount = result.faces.size
         runOnUiThread {
+            if (destroyed) return@runOnUiThread
             overlayView.update(result.imageWidth, result.imageHeight, result.faces)
             if (fps != null || result.liveness != null || faceCount != lastFaceCount) {
                 lastFaceCount = faceCount
@@ -398,13 +426,17 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showStatus(message: String) {
+        if (destroyed) return
         runOnUiThread {
+            if (destroyed) return@runOnUiThread
             statusView.text = message
         }
     }
 
     private fun toastOnUi(message: String) {
+        if (destroyed) return
         runOnUiThread {
+            if (destroyed) return@runOnUiThread
             Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
         }
     }

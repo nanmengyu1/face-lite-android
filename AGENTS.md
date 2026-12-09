@@ -299,3 +299,28 @@ $items | Format-List
 
 - 路径必须包含 `\native\powershell\pwsh.exe`。
 - 出现 `cmd` 风格错误时立即停止，使用完整 PowerShell 路径重试。
+
+### E016 Activity 销毁与 ONNX Session 关闭竞态
+
+**现象**
+
+- FaceLite 在真机运行中偶发崩溃，系统提示“FaceLite 运行异常”。
+- tombstone 显示 `CameraAnalysis` 线程触发 `SIGABRT`，原因为 `FORTIFY: pthread_mutex_lock called on a destroyed mutex`。
+- 崩溃栈位于 `libonnxruntime.so` 和 `ScrfdDetector.detect`。
+
+**原因**
+
+- `MainActivity.onDestroy()` 在主线程直接关闭 FacePipeline 和 ONNX Session。
+- 此时 `CameraAnalysis` 线程仍可能处于 `OrtSession.run` 内，造成 Session 销毁与推理并发访问。
+
+**正确做法**
+
+- Activity 销毁时先清除 ImageAnalysis analyzer 并解绑 CameraX。
+- 将模型关闭任务投递到执行推理的同一单线程 Executor，保证当前推理结束后再关闭 Session。
+- 关闭任务入队后再调用 `ExecutorService.shutdown()`，不要在推理可能运行时直接 `shutdownNow()` 并关闭 Session。
+- 使用 `destroyed` 标志阻止销毁后的 UI 更新和新的帧处理。
+
+**预防检查**
+
+- 每次修改模型生命周期或 Activity 重建逻辑后，执行多次前后台切换和横竖屏旋转。
+- 检查 `logcat` 中无 `FATAL EXCEPTION`、`SIGABRT` 或 `destroyed mutex`，并确认应用 PID 未变化。
