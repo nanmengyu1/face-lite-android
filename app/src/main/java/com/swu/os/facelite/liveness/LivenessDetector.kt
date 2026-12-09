@@ -7,8 +7,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
 import com.swu.os.facelite.detection.FaceDetection
-import java.io.File
-import java.io.FileOutputStream
+import com.swu.os.facelite.model.ModelAssetLoader
 import java.nio.FloatBuffer
 import kotlin.math.exp
 import kotlin.math.max
@@ -35,7 +34,7 @@ class LivenessDetector(
         setIntraOpNumThreads(2)
         setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
     }
-    private val modelFile = copyAssetToFiles(context, modelAssetPath)
+    private val modelFile = ModelAssetLoader.ensure(context, modelAssetPath)
     private val session = environment.createSession(modelFile.absolutePath, options)
     private val inputName = session.inputNames.first()
 
@@ -141,13 +140,4 @@ class LivenessDetector(
         return FloatArray(exponentials.size) { exponentials[it] / total }
     }
 
-    private fun copyAssetToFiles(context: Context, assetPath: String): File {
-        val target = File(context.filesDir, File(assetPath).name)
-        context.assets.open(assetPath).use { input ->
-            FileOutputStream(target, false).use { output ->
-                input.copyTo(output, bufferSize = 64 * 1024)
-            }
-        }
-        return target
-    }
 }

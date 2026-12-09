@@ -9,8 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.SystemClock
-import java.io.File
-import java.io.FileOutputStream
+import com.swu.os.facelite.model.ModelAssetLoader
 import java.nio.FloatBuffer
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -29,7 +28,7 @@ class ScrfdDetector(
         setIntraOpNumThreads(2)
         setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
     }
-    private val modelFile = copyAssetToFiles(context, modelAssetPath)
+    private val modelFile = ModelAssetLoader.ensure(context, modelAssetPath)
     private val session = environment.createSession(modelFile.absolutePath, options)
     private val inputName = session.inputNames.first()
     private val outputCount = session.outputNames.size
@@ -138,17 +137,6 @@ class ScrfdDetector(
             output[planeSize * 2 + position] = (blue - 127.5f) / 128f
         }
         return output
-    }
-
-    private fun copyAssetToFiles(context: Context, assetPath: String): File {
-        val modelName = File(assetPath).name
-        val target = File(context.filesDir, modelName)
-        context.assets.open(assetPath).use { input ->
-            FileOutputStream(target, false).use { output ->
-                input.copyTo(output, bufferSize = 64 * 1024)
-            }
-        }
-        return target
     }
 
     private fun elapsedMs(startNanos: Long): Long =

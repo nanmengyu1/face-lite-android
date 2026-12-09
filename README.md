@@ -2,7 +2,7 @@
 
 基于 Android 前置摄像头的离线人脸检测、活体检测和身份识别工程，面向《操作系统》综合实验。
 
-当前版本为 `0.4.0`，已经实现 SCRFD、EdgeFace-XXS 和 MiniFASNetV2 的单进程顺序流水线。双进程、AIDL、线程池、Semaphore、系统状态页和性能基线属于后续阶段，尚未实现。
+当前版本为 `0.6.0`，实现 SCRFD、EdgeFace-XXS 和 MiniFASNetV2，并新增单/双进程切换、AIDL、有界推理线程池、Semaphore、系统状态页、事件时间戳、设备端 CSV 和 Perfetto 采集脚本。0.6.0 已完成编译，但尚未进行真机功能和性能验证。
 
 完整计划和当前进度见：
 
@@ -111,7 +111,9 @@ adb shell am start -n com.swu.os.facelite/.MainActivity
 5. 保持识别开启，应用会在活体稳定后显示匹配身份或“未知”。
 6. 点击“暂停识别/开始识别”切换身份匹配状态。
 7. 点击“删除”，选择已有模板并删除。
-8. 切到后台时 CameraX 停止，回到前台后恢复；退出 Activity 时关闭模型和摄像头线程。
+8. 点击“状态”查看 PID、线程池、队列、许可、IPC 和阶段延迟。
+9. 在“状态 → 运行配置”中切换单/双进程、1/2/4 线程和有界队列策略。
+10. 切到后台时 CameraX 停止，回到前台后恢复；退出 Activity 时关闭客户端和模型。
 
 ## 当前流水线
 
@@ -119,23 +121,38 @@ adb shell am start -n com.swu.os.facelite/.MainActivity
 前置摄像头
 → CameraX ImageAnalysis
 → RGBA 转 Bitmap、旋转和前摄镜像
+→ JPEG 编码
+→ 单进程本地调度 / Binder 双进程投递
 → SCRFD 检测与五点关键点
-→ 单张人脸判断
 → MiniFASNetV2 活体检测
-→ 五帧中三帧确认
-→ 五点仿射对齐到 112×112
-→ EdgeFace 提取 512 维特征
-→ 余弦相似度匹配
-→ 界面显示
+→ 五点仿射对齐
+→ EdgeFace 特征提取
+→ 本地模板匹配
+→ 结果回调、CSV 记录和界面显示
 ```
 
-当前由 `CameraAnalysis` 单线程执行格式转换和全部推理，识别阈值固定为 `0.45`，活体真人概率阈值为 `0.65`。
+`CameraAnalysis` 只负责取帧、转换、编码和投递，不执行模型推理。单进程模式使用本地有界线程池；双进程模式通过 AIDL 将 JPEG 帧发送到 `:inference` 服务。每个推理线程持有独立 FacePipeline，避免多个线程共享同一 ONNX Session。
+
+识别阈值固定为 `0.45`，活体真人概率阈值为 `0.65`。
 
 ## 源码目录
 
 ```text
 app/src/main/java/com/swu/os/facelite/
 ├── MainActivity.kt
+├── model/
+│   └── ModelAssetLoader.kt
+├── ipc/
+│   ├── InferenceClient.kt
+│   ├── InferenceProtocol.kt
+│   ├── InferenceService.kt
+│   ├── LocalInferenceClient.kt
+│   └── RemoteInferenceClient.kt
+├── runtime/
+│   ├── InferenceRuntime.kt
+│   └── RuntimeSettings.kt
+├── telemetry/
+│   └── TelemetryCsvWriter.kt
 ├── alignment/
 │   └── FaceAligner.kt
 ├── camera/
@@ -165,6 +182,7 @@ app/src/main/java/com/swu/os/facelite/
 - SCRFD 后处理、活体平滑和身份匹配单元测试。
 - Debug APK 构建成功，并包含三个 ONNX 模型和 ONNX Runtime 本地库。
 - 修复 Activity 销毁与 ONNX Session 并发关闭导致的原生崩溃；真机多次前后台切换和横竖屏旋转后保持运行。
+- 0.6.0 的 AIDL、独立服务、线程池、Semaphore、状态页和初始化工具均通过 Debug 编译。
 
 尚未完成：
 
@@ -172,13 +190,14 @@ app/src/main/java/com/swu/os/facelite/
 - 已保存 `人脸 3`、三个检测框和 15 个关键点的多脸真机截图。
 - 注册、识别、活体和删除流程仍需完整的真机回归测试。
 - 固定手机、系统和 APK 版本后的准确率、延迟、FPS、CPU 和内存数据。
-- AIDL、独立推理进程、线程池、Semaphore、背压、状态页和 Perfetto Trace。
+- 0.6.0 双进程进程隔离、服务终止重连、线程池配置和背压策略尚未做真机验证。
+- 尚未采集 Perfetto Trace、CSV 基线、CPU/内存数据和优化对照。
 
 ## 已知限制
 
 - 只处理单张人脸的活体和识别流程。
 - 模型预处理和阈值只在小样本课程数据上验证，不能声称具有生产级准确率。
-- 当前不包含双进程和系统机制实验代码。
+- 0.6.0 的双进程和系统机制代码已实现，但未经运行时验收，不能据此声称性能已改善。
 - 模型再分发前仍需按第三方许可和课程要求复核。
 
 ## 文档
@@ -192,5 +211,7 @@ app/src/main/java/com/swu/os/facelite/
 - `docs/week2-verification.md`：模型和检测验证
 - `docs/week3-week4-implementation.md`：识别、活体和完整流水线
 - `docs/week5-week6-plan.md`：操作系统机制和性能基线计划
+- `docs/week5-week6-implementation.md`：第 5-6 周代码实现记录
+- `docs/io-event-chain.md`：摄像头 I/O、Binder 和推理事件链
 - `docs/project-master-plan.md`：总计划和任务状态
 - `THIRD_PARTY_NOTICES.md`：第三方许可说明

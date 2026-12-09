@@ -2,6 +2,7 @@ package com.swu.os.facelite.pipeline
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.SystemClock
 import com.swu.os.facelite.alignment.FaceAligner
 import com.swu.os.facelite.detection.FaceDetection
 import com.swu.os.facelite.detection.ScrfdDetector
@@ -23,6 +24,8 @@ data class PipelineResult(
     val registeredName: String?,
     val detectionMs: Long,
     val heavyStageMs: Long,
+    val livenessMs: Long = 0L,
+    val recognitionMs: Long = 0L,
 )
 
 class FacePipeline(context: Context) : AutoCloseable {
@@ -44,9 +47,9 @@ class FacePipeline(context: Context) : AutoCloseable {
         recognize: Boolean,
         registrationName: String?,
     ): PipelineResult {
-        val detectionStarted = System.currentTimeMillis()
+        val detectionStarted = SystemClock.elapsedRealtimeNanos()
         val detection = detector.detect(bitmap)
-        val detectionMs = System.currentTimeMillis() - detectionStarted
+        val detectionMs = elapsedMs(detectionStarted)
 
         if (!runHeavyStage || detection.faces.size != 1) {
             if (detection.faces.size != 1) livenessSmoother.reset()
@@ -60,11 +63,14 @@ class FacePipeline(context: Context) : AutoCloseable {
                 registeredName = null,
                 detectionMs = detectionMs,
                 heavyStageMs = 0,
+                livenessMs = 0,
+                recognitionMs = 0,
             )
         }
 
-        val heavyStarted = System.currentTimeMillis()
+        val heavyStarted = SystemClock.elapsedRealtimeNanos()
         val face = detection.faces.first()
+        val livenessStarted = SystemClock.elapsedRealtimeNanos()
         val liveness = livenessDetector.detect(bitmap, face)
             ?: return PipelineResult(
                 bitmap.width,
@@ -75,8 +81,11 @@ class FacePipeline(context: Context) : AutoCloseable {
                 null,
                 null,
                 detectionMs,
-                System.currentTimeMillis() - heavyStarted,
+                elapsedMs(heavyStarted),
+                elapsedMs(livenessStarted),
+                0,
             )
+        val livenessMs = elapsedMs(livenessStarted)
         val stable = livenessSmoother.add(
             liveness.classIndex == LivenessDetector.REAL_CLASS_INDEX &&
                 liveness.realProbability >= REAL_PROBABILITY_THRESHOLD,
@@ -92,10 +101,13 @@ class FacePipeline(context: Context) : AutoCloseable {
                 null,
                 null,
                 detectionMs,
-                System.currentTimeMillis() - heavyStarted,
+                elapsedMs(heavyStarted),
+                livenessMs,
+                0,
             )
         }
 
+        val recognitionStarted = SystemClock.elapsedRealtimeNanos()
         val aligned = FaceAligner.align(bitmap, face.landmarks)
             ?: return PipelineResult(
                 bitmap.width,
@@ -106,7 +118,9 @@ class FacePipeline(context: Context) : AutoCloseable {
                 null,
                 null,
                 detectionMs,
-                System.currentTimeMillis() - heavyStarted,
+                elapsedMs(heavyStarted),
+                livenessMs,
+                elapsedMs(recognitionStarted),
             )
         val embedding = try {
             edgeFace.embed(aligned)
@@ -125,7 +139,9 @@ class FacePipeline(context: Context) : AutoCloseable {
                 IdentityMatch(registrationName, 1f),
                 registrationName,
                 detectionMs,
-                System.currentTimeMillis() - heavyStarted,
+                elapsedMs(heavyStarted),
+                livenessMs,
+                elapsedMs(recognitionStarted),
             )
         }
 
@@ -147,7 +163,9 @@ class FacePipeline(context: Context) : AutoCloseable {
             match,
             null,
             detectionMs,
-            System.currentTimeMillis() - heavyStarted,
+            elapsedMs(heavyStarted),
+            livenessMs,
+            elapsedMs(recognitionStarted),
         )
     }
 
@@ -163,4 +181,7 @@ class FacePipeline(context: Context) : AutoCloseable {
         edgeFace.close()
         livenessDetector.close()
     }
+
+    private fun elapsedMs(startNanos: Long): Long =
+        (SystemClock.elapsedRealtimeNanos() - startNanos) / 1_000_000L
 }

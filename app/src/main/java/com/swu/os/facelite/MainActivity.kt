@@ -3,9 +3,14 @@ package com.swu.os.facelite
 import android.Manifest
 import android.app.AlertDialog
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
+import android.os.SystemClock
+import android.os.Trace
 import android.util.Size
 import android.view.Gravity
 import android.view.ViewGroup
@@ -27,9 +32,20 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
 import com.swu.os.facelite.camera.RgbaBitmapConverter
-import com.swu.os.facelite.pipeline.FacePipeline
-import com.swu.os.facelite.pipeline.PipelineResult
+import com.swu.os.facelite.ipc.FrameRequest
+import com.swu.os.facelite.ipc.InferenceCallback
+import com.swu.os.facelite.ipc.InferenceClient
+import com.swu.os.facelite.ipc.InferenceErrorCode
+import com.swu.os.facelite.ipc.InferenceResponse
+import com.swu.os.facelite.ipc.LocalInferenceClient
+import com.swu.os.facelite.ipc.RemoteInferenceClient
+import com.swu.os.facelite.runtime.RuntimeMode
+import com.swu.os.facelite.runtime.RuntimeSettings
+import com.swu.os.facelite.runtime.RuntimeSettingsStore
+import com.swu.os.facelite.telemetry.TelemetryCsvWriter
 import com.swu.os.facelite.ui.DetectionOverlayView
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicLong
@@ -39,10 +55,18 @@ class MainActivity : ComponentActivity() {
     private lateinit var overlayView: DetectionOverlayView
     private lateinit var statusView: TextView
     private lateinit var recognizeButton: Button
+    private lateinit var settings: RuntimeSettings
+    private lateinit var telemetryWriter: TelemetryCsvWriter
+
     private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor { task ->
         Thread(task, "CameraAnalysis")
     }
+    private val controlExecutor: ExecutorService = Executors.newSingleThreadExecutor { task ->
+        Thread(task, "ControlCalls")
+    }
     private val completedFrames = AtomicLong(0)
+    private val requestCounter = AtomicLong(0)
+    private val latestDisplayedRequest = AtomicLong(-1)
     private var lastStatsTime = 0L
     private var lastStatsFrames = 0L
     private var cameraStarted = false
@@ -51,21 +75,27 @@ class MainActivity : ComponentActivity() {
     private var lastLivenessLabel = "活体：等待"
     private var lastIdentityLabel = "身份：未识别"
     private var lastDetectionMs = 0L
+    private var lastLivenessMs = 0L
+    private var lastRecognitionMs = 0L
     private var lastHeavyMs = 0L
+    private var lastServicePid = 0
+    private var lastWorkerTid = 0L
+    private var lastEndToEndMs = 0L
+    private var lastRequestId = 0L
     private var cameraProvider: ProcessCameraProvider? = null
     private var imageAnalysis: ImageAnalysis? = null
 
     @Volatile
-    private var pipeline: FacePipeline? = null
-
-    @Volatile
-    private var destroyed = false
+    private var inferenceClient: InferenceClient? = null
 
     @Volatile
     private var pendingRegistrationName: String? = null
 
     @Volatile
     private var recognitionEnabled = true
+
+    @Volatile
+    private var destroyed = false
 
     private val cameraPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -79,10 +109,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        settings = RuntimeSettingsStore.load(this)
+        telemetryWriter = TelemetryCsvWriter(this)
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
         setContentView(buildInterface())
-        loadModels()
+        initializeInferenceClient()
         ensureCameraPermission()
     }
 
@@ -90,17 +122,12 @@ class MainActivity : ComponentActivity() {
         destroyed = true
         imageAnalysis?.clearAnalyzer()
         imageAnalysis = null
-        try {
-            cameraProvider?.unbindAll()
-        } catch (_: Throwable) {
-            // Lifecycle teardown must continue even if CameraX is already released.
-        }
+        runCatching { cameraProvider?.unbindAll() }
         cameraProvider = null
-        cameraExecutor.execute {
-            pipeline?.close()
-            pipeline = null
-        }
-        cameraExecutor.shutdown()
+        inferenceClient?.close()
+        inferenceClient = null
+        cameraExecutor.shutdownNow()
+        controlExecutor.shutdownNow()
         super.onDestroy()
     }
 
@@ -127,7 +154,7 @@ class MainActivity : ComponentActivity() {
             textSize = 12.5f
             setPadding(dp(14), dp(10), dp(14), dp(10))
             setBackgroundColor(Color.argb(215, 10, 16, 22))
-            text = "正在加载 SCRFD、EdgeFace 与 MiniFASNetV2…"
+            text = "正在初始化推理模式…"
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -154,7 +181,7 @@ class MainActivity : ComponentActivity() {
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(10), dp(8), dp(10), dp(12))
+            setPadding(dp(6), dp(8), dp(6), dp(12))
             setBackgroundColor(Color.argb(225, 8, 13, 18))
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -166,9 +193,11 @@ class MainActivity : ComponentActivity() {
         val registerButton = actionButton("注册")
         recognizeButton = actionButton(if (recognitionEnabled) "暂停识别" else "开始识别")
         val deleteButton = actionButton("删除")
+        val statusButton = actionButton("状态")
         controls.addView(registerButton, weightedButtonParams())
         controls.addView(recognizeButton, weightedButtonParams())
         controls.addView(deleteButton, weightedButtonParams())
+        controls.addView(statusButton, weightedButtonParams())
 
         registerButton.setOnClickListener { showRegistrationDialog() }
         recognizeButton.setOnClickListener {
@@ -180,6 +209,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         deleteButton.setOnClickListener { showDeleteDialog() }
+        statusButton.setOnClickListener { showSystemStatusDialog() }
 
         root.addView(previewView)
         root.addView(overlayView)
@@ -191,15 +221,29 @@ class MainActivity : ComponentActivity() {
 
     private fun actionButton(text: String): Button = Button(this).apply {
         this.text = text
-        textSize = 13f
+        textSize = 12.5f
         isAllCaps = false
     }
 
     private fun weightedButtonParams(): LinearLayout.LayoutParams =
         LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(5)
-            marginEnd = dp(5)
+            marginStart = dp(3)
+            marginEnd = dp(3)
         }
+
+    private fun initializeInferenceClient() {
+        inferenceClient = when (settings.mode) {
+            RuntimeMode.SINGLE_PROCESS -> LocalInferenceClient(this, settings).also {
+                showStatus(
+                    "单进程模式\n线程 ${settings.threadCount} · 队列 ${settings.queueCapacity} · 在途 ${settings.maxInFlight}",
+                )
+            }
+
+            RuntimeMode.DUAL_PROCESS -> RemoteInferenceClient(this, settings) { connected, message ->
+                showStatus("双进程模式\n$message\nPID=${Process.myPid()}")
+            }
+        }
+    }
 
     private fun ensureCameraPermission() {
         if (
@@ -209,19 +253,6 @@ class MainActivity : ComponentActivity() {
             startCamera()
         } else {
             cameraPermissionLauncher.launch(Manifest.permission.CAMERA)
-        }
-    }
-
-    private fun loadModels() {
-        cameraExecutor.execute {
-            try {
-                pipeline = FacePipeline(this)
-                showStatus("三个模型已加载\nPID=${Process.myPid()}  |  线程=CameraAnalysis")
-            } catch (error: Throwable) {
-                showStatus(
-                    "模型加载失败\n${error.message ?: error.javaClass.simpleName}",
-                )
-            }
         }
     }
 
@@ -257,10 +288,10 @@ class MainActivity : ComponentActivity() {
                         .build()
                         .also { imageAnalysis ->
                             imageAnalysis.setAnalyzer(cameraExecutor, ::analyzeFrame)
+                            this.imageAnalysis = imageAnalysis
                         }
 
                     cameraProvider = provider
-                    imageAnalysis = analysis
                     provider.unbindAll()
                     provider.bindToLifecycle(
                         this,
@@ -283,37 +314,106 @@ class MainActivity : ComponentActivity() {
             image.close()
             return
         }
-        val bitmap = try {
-            RgbaBitmapConverter.convert(image, mirrorHorizontally = true)
-        } catch (error: Throwable) {
-            image.close()
-            showStatus("图像转换失败\n${error.message ?: error.javaClass.simpleName}")
-            return
-        } finally {
-            image.close()
-        }
-
+        val frameArrivedNs = SystemClock.elapsedRealtimeNanos()
+        Trace.beginSection("FaceLite.frame")
         try {
-            val currentPipeline = pipeline ?: return
-            heavyFrameCounter++
-            val runHeavyStage = heavyFrameCounter % 3 == 0
-            val result = currentPipeline.process(
-                bitmap = bitmap,
-                runHeavyStage = runHeavyStage,
-                recognize = recognitionEnabled,
-                registrationName = pendingRegistrationName,
-            )
-            updateResult(result)
-        } catch (error: Throwable) {
-            showStatus("推理流水线失败\n${error.message ?: error.javaClass.simpleName}")
+            val bitmap = try {
+                Trace.beginSection("FaceLite.convert")
+                try {
+                    RgbaBitmapConverter.convert(image, mirrorHorizontally = true)
+                } finally {
+                    Trace.endSection()
+                }
+            } catch (error: Throwable) {
+                showStatus("图像转换失败\n${error.message ?: error.javaClass.simpleName}")
+                return
+            } finally {
+                image.close()
+            }
+
+            try {
+                val client = inferenceClient
+                if (client == null) {
+                    showStatus("推理客户端尚未初始化")
+                    return
+                }
+                heavyFrameCounter++
+                val request = FrameRequest(
+                    requestId = requestCounter.incrementAndGet(),
+                    jpegData = encodeJpeg(bitmap),
+                    runHeavyStage = heavyFrameCounter % HEAVY_FRAME_INTERVAL == 0,
+                    recognize = recognitionEnabled,
+                    registrationName = pendingRegistrationName,
+                    frameArrivedNs = frameArrivedNs,
+                )
+                Trace.beginSection("FaceLite.submit")
+                try {
+                    client.submitFrame(
+                        request,
+                        InferenceCallback(
+                            onResult = { result ->
+                                runOnUiThread {
+                                    if (!destroyed) {
+                                        val displayed = result.requestId
+                                        if (displayed > latestDisplayedRequest.get()) {
+                                            latestDisplayedRequest.set(displayed)
+                                            updateResult(result)
+                                        }
+                                    }
+                                }
+                            },
+                            onError = { _, code, message ->
+                                val label = when (code) {
+                                    InferenceErrorCode.CLIENT_DISCONNECTED -> "推理服务未连接"
+                                    InferenceErrorCode.CLIENT_BACKPRESSURE -> "客户端在途限制已满"
+                                    InferenceErrorCode.SERVICE_REJECTED -> "推理队列已满"
+                                    InferenceErrorCode.REQUEST_TIMEOUT -> "推理请求超时"
+                                    else -> "推理失败"
+                                }
+                                val currentRequestId = request.requestId
+                                val currentSettings = settings
+                                controlExecutor.execute {
+                                    telemetryWriter.recordError(
+                                        requestId = currentRequestId,
+                                        errorCode = code,
+                                        message = message,
+                                        settings = currentSettings,
+                                    )
+                                }
+                                showStatus("$label\n$message")
+                            },
+                        ),
+                    )
+                } finally {
+                    Trace.endSection()
+                }
+            } finally {
+                bitmap.recycle()
+            }
         } finally {
-            bitmap.recycle()
+            Trace.endSection()
         }
     }
 
-    private fun updateResult(result: PipelineResult) {
-        val now = System.currentTimeMillis()
+    private fun encodeJpeg(bitmap: Bitmap): ByteArray {
+        Trace.beginSection("FaceLite.jpegEncode")
+        try {
+            var compressed = ByteArray(0)
+            for (quality in intArrayOf(72, 55, 40, 25)) {
+                val output = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output)
+                compressed = output.toByteArray()
+                if (compressed.size <= MAX_JPEG_BYTES) return compressed
+            }
+            return compressed
+        } finally {
+            Trace.endSection()
+        }
+    }
+
+    private fun updateResult(result: InferenceResponse) {
         completedFrames.incrementAndGet()
+        val now = System.currentTimeMillis()
         if (lastStatsTime == 0L) {
             lastStatsTime = now
             lastStatsFrames = completedFrames.get()
@@ -326,17 +426,24 @@ class MainActivity : ComponentActivity() {
         }
 
         lastDetectionMs = result.detectionMs
+        lastLivenessMs = result.livenessMs
+        lastRecognitionMs = result.recognitionMs
         lastHeavyMs = result.heavyStageMs
+        lastServicePid = result.servicePid
+        lastWorkerTid = result.workerTid
+        lastEndToEndMs = result.endToEndMs
+        lastRequestId = result.requestId
 
         if (result.faces.size != 1) {
             lastLivenessLabel = "活体：等待单张人脸"
             lastIdentityLabel = "身份：未识别"
         }
-        result.liveness?.let { liveness ->
+        val realProbability = result.livenessRealProbability
+        if (realProbability != null) {
             lastLivenessLabel = if (result.livenessStable == true) {
-                "活体：真人  ${"%.2f".format(liveness.realProbability)}"
+                "活体：真人  ${"%.2f".format(realProbability)}"
             } else {
-                "活体：验证中  ${"%.2f".format(liveness.realProbability)}"
+                "活体：验证中  ${"%.2f".format(realProbability)}"
             }
         }
         result.registeredName?.let { registeredName ->
@@ -347,8 +454,11 @@ class MainActivity : ComponentActivity() {
         if (result.livenessStable == true && result.registeredName == null) {
             lastIdentityLabel = when {
                 !recognitionEnabled -> "身份：识别已暂停"
-                result.match != null ->
-                    "身份：${result.match.name}  ${"%.2f".format(result.match.similarity)}"
+                result.identityName != null ->
+                    "身份：${result.identityName}  ${
+                        "%.2f".format(result.identitySimilarity ?: 0f)
+                    }"
+
                 else -> "身份：未知或未注册"
             }
         }
@@ -357,25 +467,38 @@ class MainActivity : ComponentActivity() {
             lastStatsTime = now
             lastStatsFrames = completedFrames.get()
         }
-        if (destroyed) return
         val faceCount = result.faces.size
-        runOnUiThread {
-            if (destroyed) return@runOnUiThread
+        Trace.beginSection("FaceLite.display")
+        try {
             overlayView.update(result.imageWidth, result.imageHeight, result.faces)
-            if (fps != null || result.liveness != null || faceCount != lastFaceCount) {
+            if (fps != null || result.livenessStable != null || faceCount != lastFaceCount) {
                 lastFaceCount = faceCount
                 renderStatus(faceCount, fps)
             }
+            val displayedNs = SystemClock.elapsedRealtimeNanos()
+            val currentSettings = settings
+            controlExecutor.execute {
+                telemetryWriter.record(result, currentSettings, displayedNs)
+            }
+        } finally {
+            Trace.endSection()
         }
     }
 
     private fun renderStatus(faceCount: Int, fps: Float? = null) {
         statusView.text = buildString {
-            append("SCRFD + EdgeFace + MiniFASNetV2  |  人脸 $faceCount\n")
-            append("$lastLivenessLabel\n")
-            append("$lastIdentityLabel\n")
+            append("${modeLabel(settings.mode)}  |  人脸 $faceCount")
+            append("  |  #$lastRequestId")
+            append("  |  PID ${Process.myPid()}")
+            if (lastServicePid > 0 && lastServicePid != Process.myPid()) {
+                append(" → $lastServicePid")
+            }
+            append("\n$lastLivenessLabel\n$lastIdentityLabel\n")
             append("检测 $lastDetectionMs ms")
-            if (lastHeavyMs > 0) append("  |  全流程 $lastHeavyMs ms")
+            if (lastLivenessMs > 0) append("  |  活体 $lastLivenessMs ms")
+            if (lastRecognitionMs > 0) append("  |  识别 $lastRecognitionMs ms")
+            if (lastEndToEndMs > 0) append("  |  端到端 $lastEndToEndMs ms")
+            if (lastWorkerTid > 0) append("  |  TID $lastWorkerTid")
             fps?.let { append("  |  ${"%.1f".format(it)} FPS") }
         }
     }
@@ -407,22 +530,149 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showDeleteDialog() {
-        val names = pipeline?.templateNames().orEmpty()
-        if (names.isEmpty()) {
-            toastOnUi("还没有已注册的人脸模板")
-            return
+        showStatus("正在读取人脸模板…")
+        controlExecutor.execute {
+            val names = runCatching { inferenceClient?.templateNames().orEmpty() }
+                .getOrDefault(emptyList())
+            runOnUiThread {
+                if (destroyed) return@runOnUiThread
+                if (names.isEmpty()) {
+                    toastOnUi("还没有已注册的人脸模板，或推理服务尚未连接")
+                    return@runOnUiThread
+                }
+                AlertDialog.Builder(this)
+                    .setTitle("删除人脸模板")
+                    .setItems(names.toTypedArray()) { _, index ->
+                        val name = names[index]
+                        controlExecutor.execute {
+                            val deleted = runCatching {
+                                inferenceClient?.deleteTemplate(name) == true
+                            }.getOrDefault(false)
+                            runOnUiThread {
+                                if (destroyed) return@runOnUiThread
+                                lastIdentityLabel = if (deleted) {
+                                    "身份：已删除 $name"
+                                } else {
+                                    "身份：删除 $name 失败"
+                                }
+                                renderStatus(lastFaceCount)
+                                toastOnUi(if (deleted) "已删除：$name" else "删除失败：$name")
+                            }
+                        }
+                    }
+                    .setNegativeButton("取消", null)
+                    .show()
+            }
         }
+    }
+
+    private fun showSystemStatusDialog() {
+        val content = TextView(this).apply {
+            setPadding(dp(18), dp(12), dp(18), dp(8))
+            textSize = 13f
+            setTextIsSelectable(true)
+            text = "正在读取状态…"
+        }
+        val handler = Handler(Looper.getMainLooper())
+        var dialog: AlertDialog? = null
+        val refresh = object : Runnable {
+            override fun run() {
+                if (destroyed || dialog?.isShowing != true) return
+                controlExecutor.execute {
+                    val status = runCatching { inferenceClient?.statusJson() }
+                        .getOrNull()
+                    runOnUiThread {
+                        if (!destroyed && dialog?.isShowing == true) {
+                            content.text = formatStatus(status)
+                            handler.postDelayed(this, STATUS_REFRESH_MS)
+                        }
+                    }
+                }
+            }
+        }
+        dialog = AlertDialog.Builder(this)
+            .setTitle("系统运行状态")
+            .setView(content)
+            .setNeutralButton("运行配置") { _, _ ->
+                showRuntimeConfigDialog()
+            }
+            .setPositiveButton("关闭", null)
+            .create()
+        dialog.setOnDismissListener {
+            handler.removeCallbacks(refresh)
+        }
+        dialog.show()
+        handler.post(refresh)
+    }
+
+    private fun showRuntimeConfigDialog() {
+        val configurations = buildList {
+            for (mode in RuntimeMode.entries) {
+                for (threads in intArrayOf(1, 2, 4)) {
+                    for (policy in queuePolicies) {
+                        add(
+                            RuntimeSettings(
+                                mode = mode,
+                                threadCount = threads,
+                                queueCapacity = policy.first,
+                                maxInFlight = policy.second,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
+        val labels = configurations.map {
+            "${modeLabel(it.mode)} · ${it.threadCount} 线程 · 队列 ${it.queueCapacity} · 在途 ${it.maxInFlight}"
+        }.toTypedArray()
+        var selected = configurations.indexOfFirst {
+            it.mode == settings.mode &&
+                it.threadCount == settings.threadCount &&
+                it.queueCapacity == settings.queueCapacity &&
+                it.maxInFlight == settings.maxInFlight
+        }.coerceAtLeast(0)
+
         AlertDialog.Builder(this)
-            .setTitle("删除人脸模板")
-            .setItems(names.toTypedArray()) { _, index ->
-                val name = names[index]
-                pipeline?.deleteTemplate(name)
-                lastIdentityLabel = "身份：已删除 $name"
-                renderStatus(lastFaceCount)
-                toastOnUi("已删除：$name")
+            .setTitle("运行配置")
+            .setSingleChoiceItems(labels, selected) { _, index ->
+                selected = index
+            }
+            .setPositiveButton("应用并重启") { _, _ ->
+                settings = configurations[selected]
+                RuntimeSettingsStore.save(this, settings)
+                toastOnUi("配置已保存，正在重启…")
+                recreate()
             }
             .setNegativeButton("取消", null)
             .show()
+    }
+
+    private fun formatStatus(json: String?): String {
+        if (json.isNullOrBlank()) return "无法读取推理客户端状态"
+        return runCatching {
+            val value = JSONObject(json)
+            buildString {
+                append("模式：${modeLabel(settings.mode)}\n")
+                append("主进程 PID：${Process.myPid()}\n")
+                append("推理进程 PID：${value.optInt("servicePid", 0).takeIf { it > 0 } ?: "-"}\n")
+                append("服务连接：${if (value.optBoolean("serviceConnected", false)) "正常" else "断开/重连中"}\n")
+                append("线程池：${value.optInt("threadCount", settings.threadCount)} 线程\n")
+                append("队列容量/长度：${value.optInt("queueCapacity", settings.queueCapacity)} / ${value.optInt("queueSize", 0)}\n")
+                append("在途任务限制/数量：${value.optInt("inFlightLimit", settings.maxInFlight)} / ${value.optInt("clientInFlight", 0)}\n")
+                append("服务可用许可：${value.optInt("availablePermits", 0)}\n")
+                append("活动推理线程：${value.optInt("activeWorkers", 0)}\n")
+                append("已处理/丢弃/失败：${value.optLong("processedFrames", 0)} / ${value.optLong("droppedTasks", 0)} / ${value.optLong("failedTasks", 0)}\n")
+                append("IPC 平均/P50/P95：${value.optLong("ipcAverageMs", 0)} / ${value.optLong("ipcP50Ms", 0)} / ${value.optLong("ipcP95Ms", 0)} ms\n")
+                append("推理平均/P50/P95：${value.optLong("inferenceAverageMs", 0)} / ${value.optLong("inferenceP50Ms", 0)} / ${value.optLong("inferenceP95Ms", 0)} ms\n")
+                append("最近阶段：检测 $lastDetectionMs ms，活体 $lastLivenessMs ms，识别 $lastRecognitionMs ms\n")
+                append("端到端：$lastEndToEndMs ms")
+            }
+        }.getOrElse { "状态解析失败：${it.message}" }
+    }
+
+    private fun modeLabel(mode: RuntimeMode): String = when (mode) {
+        RuntimeMode.SINGLE_PROCESS -> "单进程"
+        RuntimeMode.DUAL_PROCESS -> "双进程"
     }
 
     private fun showStatus(message: String) {
@@ -443,4 +693,11 @@ class MainActivity : ComponentActivity() {
 
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
+
+    companion object {
+        private const val HEAVY_FRAME_INTERVAL = 3
+        private const val MAX_JPEG_BYTES = 900 * 1024
+        private const val STATUS_REFRESH_MS = 500L
+        private val queuePolicies = listOf(2 to 2, 8 to 8)
+    }
 }

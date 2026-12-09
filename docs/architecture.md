@@ -1,6 +1,6 @@
 # 系统架构
 
-## 最终目标架构
+## 0.6.0 双进程架构
 
 ```mermaid
 flowchart LR
@@ -18,7 +18,9 @@ flowchart LR
     Client --> UI[预览叠加与状态页]
 ```
 
-## 第 2 周已实现范围
+单进程模式使用同进程 `LocalInferenceClient + InferenceRuntime`；双进程模式使用 `RemoteInferenceClient + InferenceService`。两种模式共用 JPEG 请求、JSON 结果、状态和遥测结构。
+
+## 第 2 周检测基线
 
 ```mermaid
 flowchart LR
@@ -34,11 +36,13 @@ flowchart LR
 
 | 线程/组件 | 第 2 周职责 |
 |---|---|
-| Android 主线程 | 创建界面、权限请求、绘制结果 |
-| CameraAnalysis | 转换 CameraX 帧并执行 SCRFD 推理 |
-| ONNX Runtime 内部线程 | 模型算子执行 |
+| Android 主线程 | 界面、权限、覆盖层、状态页和遥测提交 |
+| CameraAnalysis | RGBA 转换、JPEG 编码、背压检查和请求投递 |
+| ControlCalls | 状态查询、模板读取和删除 |
+| InferenceWorker-N | 单进程或 `:inference` 服务中的模型推理 |
+| ONNX Runtime 内部线程 | 模型算子执行，与应用线程池分开计数 |
 
-第 5 周会将推理迁移到独立进程和推理线程池，此时再加入 Binder 与 Semaphore。
+0.6.0 已实现单/双进程、AIDL、线程池、Semaphore、有界队列、状态页、超时和重连代码；尚未完成真机验证。
 
 ## 数据流与坐标
 
@@ -50,3 +54,12 @@ flowchart LR
 6. SCRFD 在 stride 8、16、32 上输出分数、边界框距离和 5 点关键点距离。
 7. 解码、阈值过滤和 NMS。
 8. 将结果按 `FILL_CENTER` 映射到预览覆盖层。
+
+## 并发与 IPC 设计
+
+1. 客户端和服务端分别使用 `Semaphore` 管理同一进程内的在途任务额度。
+2. 服务端使用固定线程池和有界 `ArrayBlockingQueue`，队列满时拒绝任务并计数。
+3. 每个推理工作线程拥有独立的 FacePipeline 和 ONNX Session。
+4. Binder 请求携带 requestId、JPEG、帧到达时间、注册/识别选项和 Binder 发送时间。
+5. 结果携带主/推理进程 PID、工作线程 TID、各阶段时间戳和推理结果。
+6. 请求超时、服务断开、客户端关闭和任务拒绝路径均释放客户端许可。

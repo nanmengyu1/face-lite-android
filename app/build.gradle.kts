@@ -5,6 +5,10 @@ plugins {
 android {
     namespace = "com.swu.os.facelite"
 
+    buildFeatures {
+        aidl = true
+    }
+
     compileSdk {
         version = release(36) {
             minorApiLevel = 1
@@ -15,8 +19,8 @@ android {
         applicationId = "com.swu.os.facelite"
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.4.0"
+        versionCode = 2
+        versionName = "0.6.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk {
