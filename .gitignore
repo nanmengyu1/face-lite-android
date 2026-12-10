@@ -10,6 +10,7 @@ local.properties
 captures/
 *.perfetto-trace
 *.hprof
+gradle/gradle-daemon-jvm.properties
 __pycache__/
 *.pyc
 app/src/main/assets/models/*.onnx

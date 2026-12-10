@@ -41,7 +41,7 @@ class LivenessDetector(
     fun detect(source: Bitmap, face: FaceDetection): LivenessResult? {
         val crop = createCrop(source, face) ?: return null
         val resized = Bitmap.createScaledBitmap(crop, INPUT_SIZE, INPUT_SIZE, true)
-        if (crop !== resized) crop.recycle()
+        if (crop !== resized && crop !== source) crop.recycle()
 
         val input = bitmapToBgr(resized)
         resized.recycle()
@@ -112,7 +112,14 @@ class LivenessDetector(
         val width = cropRight - cropLeft + 1
         val height = cropBottom - cropTop + 1
         if (width < 2 || height < 2) return null
-        return Bitmap.createBitmap(source, cropLeft, cropTop, width, height)
+        val cropped = Bitmap.createBitmap(source, cropLeft, cropTop, width, height)
+        // Bitmap.createBitmap may return the immutable source itself when the
+        // crop covers the whole image; never hand the caller-owned bitmap back.
+        return if (cropped === source) {
+            source.copy(Bitmap.Config.ARGB_8888, false)
+        } else {
+            cropped
+        }
     }
 
     private fun bitmapToBgr(bitmap: Bitmap): FloatArray {
