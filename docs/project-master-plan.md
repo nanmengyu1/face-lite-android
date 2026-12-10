@@ -57,10 +57,10 @@
 | 5 | AIDL 和独立 `:inference` 进程 | [x] | 真机双进程验证通过：主进程与 `:inference` 进程 PID 并存 | 无 |
 | 5 | 推理线程池和线程命名 | [x] | 真机可见 `InferenceWorker` 线程，1/2/4 线程配置可切换 | 无 |
 | 5 | Semaphore、有界队列和丢帧 | [x] | 真机在 1 线程高负载下产生 `error_2` 丢帧，在途限制打到上限 | 无 |
-| 5 | PID/TID、IPC 日志和状态页 | [x] | 状态页动态显示 PID、许可、队列、线程、阶段延迟；`experiments/logs/ipc.log` 已保存 | 状态页动态值截图待补 |
-| 5 | 推理进程终止、超时和重连 | [x] | 真机 kill 推理进程后主进程存活，推理进程自动重启（10384→10830） | 断开/重连过程截图待补 |
+| 5 | PID/TID、IPC 日志和状态页 | [x] | 状态页动态显示 PID、许可、队列、线程、阶段延迟；`experiments/logs/ipc.log` 已保存 | 无（截图 `05-status.png`） |
+| 5 | 推理进程终止、超时和重连 | [x] | 真机 kill 推理进程后主进程存活，推理进程自动重启（10384→10830） | 无（截图 `07/08/09`） |
 | 6 | 摄像头 I/O 事件链时间戳 | [x] | 5 组基线 CSV 均含 `frame_arrived_ns` 至 `displayed_ns` 六个单调时钟时间戳 | 无 |
-| 6 | Perfetto/Profiler Trace | [x] | 已采集 66.7 MB Perfetto Trace：`experiments/traces/facelite-baseline.perfetto-trace` | Trace 打开后的界面截图待补 |
+| 6 | Perfetto/Profiler Trace | [x] | 已采集 66.7 MB Perfetto Trace：`experiments/traces/facelite-baseline.perfetto-trace` | 无（截图 `facelite-baseline.png`） |
 | 6 | 功能与性能基线原始数据 | [x] | 5 组基线 CSV 与 `experiments/baseline/summary.csv` 已生成 | 无 |
 | 6 | 单/双进程、线程和背压对照 | [x] | `summary.csv` 覆盖单进程 1/2/4 线程、队列 2/8、双进程 2 线程五组对照 | 无 |
 | 7 | 模型侧优化 | [ ] | 未开始 | 至少完成 FP32 与 FP16/INT8 等一组对照 |
@@ -374,7 +374,7 @@ experiments/
 | 2026-12-09 | 归档用户提供的实际 FaceLite 多脸截图并完成第 2 周验收 | `04-multiface.jpg` 显示 `人脸 3`，三个检测框、15 个关键点、置信度 0.820/0.869/0.806、检测 96 ms、8.6 FPS | 第 2 周无剩余任务；后续进入第 3 周真机识别与活体回归 | 截图大小 151,125 bytes，864x1920，SHA-256 `2E420FFF6A0349BBDFE8CED6CC84E19431655C1881919BC4ACA4901A6E7657D1` |
 | 2026-12-09 | 实现第 5 周系统机制和第 6 周观测基础设施 | 0.6.0 已包含 AIDL 双进程、单/双模式、线程池、Semaphore、有界队列、PID/TID、状态页、超时重连、事件时间戳、CSV 和 Perfetto 脚本；Debug 构建成功 | 按本次“不包含验证”范围，未安装运行 0.6.0，未采集 Trace、CSV、CPU/内存或配置对照数据 | `docs/week5-week6-implementation.md`、`docs/io-event-chain.md`；`.\gradlew.bat :app:assembleDebug` 成功；APK 版本 0.6.0、versionCode 2 |
 | 2026-12-09 | 补齐项目分工与 commit 对应 | 根据 Git 历史登记为单人项目，列出负责模块、主要文件、代表性 commit 和完整提交范围 | 如学校要求真实姓名，需将 `nanmengyu1` 替换；如实际为多人小组，需追加其他成员记录 | `docs/contributions.md`；`git shortlog -sne --all` 显示一个人类提交账号和开发辅助身份 |
-| 2026-12-10 | 完成第 5-6 周真机验证并修复真机闪退 | 双进程 PID、`InferenceWorker` 线程、Semaphore/丢帧、杀进程重连均真机通过；修复近脸 Bitmap 回收闪退和 Perfetto 配置路径问题；采集 5 组基线并生成 `summary.csv` | 状态页动态值截图、断开/重连过程截图和 Trace 打开截图待补；模型 ONNX 哈希与仓库记录存在字节差异需在报告说明 | `experiments/baseline/*.csv`、`experiments/traces/facelite-baseline.perfetto-trace`、`experiments/screenshots/06-reconnected.png`、`docs/week6-baseline-report.md` |
+| 2026-12-10 | 完成第 5-6 周真机验证并修复真机闪退 | 双进程 PID、`InferenceWorker` 线程、Semaphore/丢帧、杀进程重连均真机通过；修复近脸 Bitmap 回收闪退和 Perfetto 配置路径问题；采集 5 组基线并生成 `summary.csv` | 状态页动态值截图、断开/重连过程截图和 Trace 打开截图已补齐；模型 ONNX 哈希与仓库记录存在字节差异需在报告说明 | `experiments/baseline/*.csv`、`experiments/traces/facelite-baseline.perfetto-trace`、`experiments/traces/facelite-baseline.png`、`experiments/screenshots/05-status.png`、`experiments/screenshots/07-dual-connected.png`、`docs/week6-baseline-report.md` |
 
 ## 十四、后续更新规则
 
