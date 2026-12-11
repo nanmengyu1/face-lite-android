@@ -22,6 +22,12 @@
 | Li-chenjunxu | 第 3-4 周真机识别与活体验收；设备界面自动化、状态 OCR、测试 CSV 和设备截图整理 | `docs/week3-week4-verification.md`、`tools/device/`、`experiments/week3-recognition-samples.csv`、`experiments/week4-liveness-summary.csv`、`experiments/screenshots/` | `a118d31` |
 | zzl0407 | 第 5-6 周真机双进程和异常重连验证；线程/队列配置；基线采集、汇总脚本和基线报告 | `app/src/main/java/com/swu/os/facelite/liveness/LivenessDetector.kt`、`docs/week6-baseline-report.md`、`experiments/baseline/`、`experiments/logs/ipc.log`、`tools/make_summary.py`、`tools/summary.py` | `c2b4896`、`ff2fbf3`、`1fafb0f` |
 
+## Pull Request 记录
+
+| PR | 分支与目标 | 贡献成员 | 负责模块 | 主要文件 | 源 commit | 验证证据 | 状态 |
+|---|---|---|---|---|---|---|---|
+| #4 | `codex/week7-optimization-and-stability` → `master` | `nanmengyu1` | 第 7 周模型/背压优化、实验工具、模型基础设施、XML UI、状态稳定化、静态检查和真机回归 | `app/src/main/java/com/swu/os/facelite/`、`app/src/main/res/`、`scripts/`、`docs/` | `0abe34a`、`b22e1a9`、`3074ca0`、`a30a45f`、`09b3af5` | 单元测试、Debug 构建、SDK Lint、vivo V2055A 真机截图和日志 | Draft、OPEN、MERGEABLE |
+
 ## 模块对应
 
 | 模块 | 负责人 | 主要内容 | 文件 |
