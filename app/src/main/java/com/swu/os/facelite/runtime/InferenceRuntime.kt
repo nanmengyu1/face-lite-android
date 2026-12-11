@@ -30,23 +30,8 @@ class InferenceRuntime(
     private val context: Context,
     private var config: RuntimeSettings,
 ) : AutoCloseable {
-    val configThreadCount: Int
-        get() = config.threadCount
-
-    val configQueueCapacity: Int
-        get() = config.queueCapacity
-
-    val configInFlightLimit: Int
-        get() = config.maxInFlight
-
-    val configEdgeFaceVariant: EdgeFaceModelVariant
-        get() = config.edgeFaceVariant
-
-    val configBackpressurePolicy: BackpressurePolicy
-        get() = config.backpressurePolicy
-
-    val configAdaptiveThresholdMs: Int
-        get() = config.adaptiveLatencyThresholdMs
+    val activeConfiguration: RuntimeSettings
+        get() = config
 
     private val appContext = context.applicationContext
     private val store = EmbeddingStore(appContext)

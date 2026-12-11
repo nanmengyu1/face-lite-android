@@ -36,6 +36,14 @@ data class RuntimeSettings(
             adaptiveLatencyThresholdMs = adaptiveLatencyThresholdMs.coerceIn(10, 1_000),
         )
     }
+
+    fun sameInferenceConfiguration(other: RuntimeSettings): Boolean =
+        threadCount == other.threadCount &&
+            queueCapacity == other.queueCapacity &&
+            maxInFlight == other.maxInFlight &&
+            edgeFaceVariant == other.edgeFaceVariant &&
+            backpressurePolicy == other.backpressurePolicy &&
+            adaptiveLatencyThresholdMs == other.adaptiveLatencyThresholdMs
 }
 
 object RuntimeSettingsStore {

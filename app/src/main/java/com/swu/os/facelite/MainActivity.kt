@@ -12,12 +12,8 @@ import android.os.Process
 import android.os.SystemClock
 import android.os.Trace
 import android.util.Size
-import android.view.Gravity
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
-import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -117,7 +113,8 @@ class MainActivity : ComponentActivity() {
         telemetryWriter = TelemetryCsvWriter(this)
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
-        setContentView(buildInterface())
+        setContentView(R.layout.activity_main)
+        bindInterface()
         initializeInferenceClient()
         ensureCameraPermission()
     }
@@ -135,73 +132,17 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun buildInterface(): ViewGroup {
-        val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
-        }
-        previewView = PreviewView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            )
+    private fun bindInterface() {
+        previewView = findViewById<PreviewView>(R.id.previewView).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
-        overlayView = DetectionOverlayView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            )
-        }
-        statusView = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 12.5f
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            setBackgroundColor(Color.argb(215, 10, 16, 22))
-            text = "正在初始化推理模式…"
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP,
-            ).apply {
-                setMargins(dp(12), dp(18), dp(12), 0)
-            }
-        }
-        val hint = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            setBackgroundColor(Color.argb(165, 10, 16, 22))
-            text = "检测 → 活体 → 身份识别"
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
-            ).apply {
-                bottomMargin = dp(82)
-            }
-        }
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(6), dp(8), dp(6), dp(12))
-            setBackgroundColor(Color.argb(225, 8, 13, 18))
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM,
-            )
-        }
-
-        val registerButton = actionButton("注册")
-        recognizeButton = actionButton(if (recognitionEnabled) "暂停识别" else "开始识别")
-        val deleteButton = actionButton("删除")
-        val statusButton = actionButton("状态")
-        controls.addView(registerButton, weightedButtonParams())
-        controls.addView(recognizeButton, weightedButtonParams())
-        controls.addView(deleteButton, weightedButtonParams())
-        controls.addView(statusButton, weightedButtonParams())
+        overlayView = findViewById(R.id.overlayView)
+        statusView = findViewById(R.id.statusView)
+        recognizeButton = findViewById(R.id.recognizeButton)
+        val registerButton = findViewById<Button>(R.id.registerButton)
+        val deleteButton = findViewById<Button>(R.id.deleteButton)
+        val statusButton = findViewById<Button>(R.id.statusButton)
 
         registerButton.setOnClickListener { showRegistrationDialog() }
         recognizeButton.setOnClickListener {
@@ -214,26 +155,7 @@ class MainActivity : ComponentActivity() {
         }
         deleteButton.setOnClickListener { showDeleteDialog() }
         statusButton.setOnClickListener { showSystemStatusDialog() }
-
-        root.addView(previewView)
-        root.addView(overlayView)
-        root.addView(statusView)
-        root.addView(hint)
-        root.addView(controls)
-        return root
     }
-
-    private fun actionButton(text: String): Button = Button(this).apply {
-        this.text = text
-        textSize = 12.5f
-        isAllCaps = false
-    }
-
-    private fun weightedButtonParams(): LinearLayout.LayoutParams =
-        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(3)
-            marginEnd = dp(3)
-        }
 
     private fun initializeInferenceClient() {
         val baseClient: InferenceClient = when (settings.mode) {

@@ -1,14 +1,12 @@
 package com.swu.os.facelite.liveness
 
 import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Color
 import com.swu.os.facelite.detection.FaceDetection
-import com.swu.os.facelite.model.ModelAssetLoader
-import java.nio.FloatBuffer
+import com.swu.os.facelite.model.BitmapTensor
+import com.swu.os.facelite.model.OnnxModelRunner
+import com.swu.os.facelite.model.toFloatArray
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
@@ -29,33 +27,22 @@ class LivenessDetector(
         private const val CROP_SCALE = 2.7f
     }
 
-    private val environment = OrtEnvironment.getEnvironment()
-    private val options = OrtSession.SessionOptions().apply {
-        setIntraOpNumThreads(2)
-        setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-    }
-    private val modelFile = ModelAssetLoader.ensure(context, modelAssetPath)
-    private val session = environment.createSession(modelFile.absolutePath, options)
-    private val inputName = session.inputNames.first()
+    private val model = OnnxModelRunner(context, modelAssetPath)
 
     fun detect(source: Bitmap, face: FaceDetection): LivenessResult? {
         val crop = createCrop(source, face) ?: return null
         val resized = Bitmap.createScaledBitmap(crop, INPUT_SIZE, INPUT_SIZE, true)
         if (crop !== resized && crop !== source) crop.recycle()
 
-        val input = bitmapToBgr(resized)
+        val input = BitmapTensor.toNchw(
+            resized,
+            INPUT_SIZE,
+            BitmapTensor.ChannelOrder.BGR,
+            BitmapTensor.Normalization.RAW,
+        )
         resized.recycle()
-        val logits = OnnxTensor.createTensor(
-            environment,
-            FloatBuffer.wrap(input),
-            longArrayOf(1, 3, INPUT_SIZE.toLong(), INPUT_SIZE.toLong()),
-        ).use { tensor ->
-            session.run(mapOf(inputName to tensor)).use { outputs ->
-                (outputs[0] as OnnxTensor).floatBuffer.let { buffer ->
-                    buffer.rewind()
-                    FloatArray(buffer.remaining()).also { buffer.get(it) }
-                }
-            }
+        val logits = model.run(input, longArrayOf(1, 3, INPUT_SIZE.toLong(), INPUT_SIZE.toLong())) {
+            (it[0] as OnnxTensor).toFloatArray()
         }
         val probabilities = softmax(logits)
         val classIndex = probabilities.indices.maxByOrNull { probabilities[it] } ?: 0
@@ -66,8 +53,7 @@ class LivenessDetector(
     }
 
     override fun close() {
-        session.close()
-        options.close()
+        model.close()
     }
 
     private fun createCrop(source: Bitmap, face: FaceDetection): Bitmap? {
@@ -122,29 +108,10 @@ class LivenessDetector(
         }
     }
 
-    private fun bitmapToBgr(bitmap: Bitmap): FloatArray {
-        val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
-        bitmap.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
-        val planeSize = pixels.size
-        val output = FloatArray(planeSize * 3)
-        for (index in pixels.indices) {
-            val color = pixels[index]
-            // The upstream transform keeps pixel values in [0, 255].
-            val red = Color.red(color).toFloat()
-            val green = Color.green(color).toFloat()
-            val blue = Color.blue(color).toFloat()
-            output[index] = blue
-            output[planeSize + index] = green
-            output[planeSize * 2 + index] = red
-        }
-        return output
-    }
-
     private fun softmax(logits: FloatArray): FloatArray {
         val maximum = logits.maxOrNull() ?: 0f
         val exponentials = FloatArray(logits.size) { exp((logits[it] - maximum).toDouble()).toFloat() }
         val total = exponentials.sum().coerceAtLeast(1e-12f)
         return FloatArray(exponentials.size) { exponentials[it] / total }
     }
-
 }

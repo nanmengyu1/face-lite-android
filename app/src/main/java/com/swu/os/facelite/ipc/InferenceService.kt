@@ -85,14 +85,7 @@ class InferenceService : Service() {
             }.getOrNull() ?: return false
             synchronized(settingsLock) {
                 val oldRuntime = runtime
-                if (
-                    normalized.threadCount == oldRuntime.configThreadCount &&
-                    normalized.queueCapacity == oldRuntime.configQueueCapacity &&
-                    normalized.maxInFlight == oldRuntime.configInFlightLimit &&
-                    normalized.edgeFaceVariant == oldRuntime.configEdgeFaceVariant &&
-                    normalized.backpressurePolicy == oldRuntime.configBackpressurePolicy &&
-                    normalized.adaptiveLatencyThresholdMs == oldRuntime.configAdaptiveThresholdMs
-                ) {
+                if (normalized.sameInferenceConfiguration(oldRuntime.activeConfiguration)) {
                     return true
                 }
                 runtime = InferenceRuntime(applicationContext, normalized)
