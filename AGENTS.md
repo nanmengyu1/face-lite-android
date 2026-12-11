@@ -334,3 +334,24 @@ $items | Format-List
 
 - 每次修改模型生命周期或 Activity 重建逻辑后，执行多次前后台切换和横竖屏旋转。
 - 检查 `logcat` 中无 `FATAL EXCEPTION`、`SIGABRT` 或 `destroyed mutex`，并确认应用 PID 未变化。
+
+### E017 PowerShell 可执行文件路径再次被截断
+
+**现象**
+
+- 2026-12-10 的只读仓库核对任务中，`shell` 路径末尾被意外写成无效的 `_3g?`。
+- 命令退回 `cmd` 执行，输出中文乱码和“`$repo` 不是内部或外部命令”，退出码为 1。
+
+**原因**
+
+- 手工填写完整 PowerShell 路径时再次截断，重复了 E015 的环境问题。
+
+**正确做法**
+
+- 使用 `C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1119-907-0_26.1119.907.0_x64__3k8sg7r9htsxt\dependencies\native\powershell\pwsh.exe`。
+- 立即检查退出码和输出特征，确认落入 `cmd` 后改用完整路径重跑。
+
+**预防检查**
+
+- 每次调用前核对路径以 `\dependencies\native\powershell\pwsh.exe` 结尾。
+- 不根据失败命令的输出判断仓库、文件或网络状态。

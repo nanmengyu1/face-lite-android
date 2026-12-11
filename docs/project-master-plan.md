@@ -1,6 +1,6 @@
 # FaceLite 综合实验总计划书
 
-更新日期：2026-12-09
+更新日期：2026-12-10
 
 ## 一、文档用途
 
@@ -69,6 +69,7 @@
 | 8 | 最终 APK、完整工程和 README | [ ] | 当前有第 4 周 Debug APK | 最终版本构建、真机安装和文档复核 |
 | 8 | Word 实验报告 | [ ] | 未开始 | 按本计划结构整理已有证据，不补造数据 |
 | 8 | PPT、分工贡献和现场演示 | [ ] | 未开始 | 15-20 页 PPT、8-10 分钟汇报和现场操作 |
+| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已新增 E017，记录路径截断复现和完整路径重试结果 | 无 |
 
 当前主要阻塞：
 
@@ -374,6 +375,7 @@ experiments/
 | 2026-12-09 | 归档用户提供的实际 FaceLite 多脸截图并完成第 2 周验收 | `04-multiface.jpg` 显示 `人脸 3`，三个检测框、15 个关键点、置信度 0.820/0.869/0.806、检测 96 ms、8.6 FPS | 第 2 周无剩余任务；后续进入第 3 周真机识别与活体回归 | 截图大小 151,125 bytes，864x1920，SHA-256 `2E420FFF6A0349BBDFE8CED6CC84E19431655C1881919BC4ACA4901A6E7657D1` |
 | 2026-12-09 | 实现第 5 周系统机制和第 6 周观测基础设施 | 0.6.0 已包含 AIDL 双进程、单/双模式、线程池、Semaphore、有界队列、PID/TID、状态页、超时重连、事件时间戳、CSV 和 Perfetto 脚本；Debug 构建成功 | 按本次“不包含验证”范围，未安装运行 0.6.0，未采集 Trace、CSV、CPU/内存或配置对照数据 | `docs/week5-week6-implementation.md`、`docs/io-event-chain.md`；`.\gradlew.bat :app:assembleDebug` 成功；APK 版本 0.6.0、versionCode 2 |
 | 2026-12-09 | 补齐项目分工与 commit 对应 | 根据 Git 历史登记为单人项目，列出负责模块、主要文件、代表性 commit 和完整提交范围 | 如学校要求真实姓名，需将 `nanmengyu1` 替换；如实际为多人小组，需追加其他成员记录 | `docs/contributions.md`；`git shortlog -sne --all` 显示一个人类提交账号和开发辅助身份 |
+| 2026-12-10 | 记录 PowerShell 路径截断错误复现 | 在 `AGENTS.md` 新增 E017，明确完整 `pwsh.exe` 路径和复测要求 | 本次仅维护错误记录，不涉及 FaceLite 功能修改 | 错误命令退出码 1 且由 `cmd` 报错；使用完整 PowerShell 路径重跑退出码 0 |
 | 2026-12-10 | 拉取线上第 3-4 周验证提交并建立 PR 分工强制规则 | 已快进到 `a118d31`；确认新增成员 `Li-chenjunxu`；分工表改为两人小组；新增 PR 模板；规定以后每次 PR 必须更新分工文档 | 学校法定姓名仍需按实际登记信息确认 | `git fetch/merge --ff-only`；`docs/contributions.md`；`.github/pull_request_template.md`；`AGENTS.md` |
 | 2026-12-09 | 在 HUAWEI ADY-AL00 上完成第 3-4 周真机验证并补齐环境 | 环境打通（JDK 21.0.11、Gradle 9.3.1、android-36.1、build-tools 36.1.0）；三个 ONNX 重新生成并校验（EdgeFace 1.97e-06、MiniFASNetV2 7.15e-07）；APK 构建安装；第 3 周注册/识别/覆盖/删除/重启/空列表/暂停全部通过；第 4 周真人 0.999、打印照片 0.010、屏幕回放 0.000 | FMR/FNMR 仍缺多身份样本；运行视频因设备无 `screenrecord` 未录；多光照与遮挡未复测 | `docs/week3-week4-verification.md`；`experiments/week3-recognition-samples.csv`；`experiments/week4-liveness-summary.csv`；`experiments/screenshots/w3-*.jpg`、`w4-*.jpg` |
 
