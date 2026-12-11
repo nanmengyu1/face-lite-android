@@ -39,13 +39,10 @@ import com.swu.os.facelite.ipc.InferenceErrorCode
 import com.swu.os.facelite.ipc.InferenceResponse
 import com.swu.os.facelite.ipc.LocalInferenceClient
 import com.swu.os.facelite.ipc.RemoteInferenceClient
-import com.swu.os.facelite.runtime.BackpressurePolicy
-import com.swu.os.facelite.runtime.EdgeFaceModelVariant
 import com.swu.os.facelite.runtime.FramePolicyInferenceClient
 import com.swu.os.facelite.runtime.RuntimeMode
 import com.swu.os.facelite.runtime.RuntimeSettings
 import com.swu.os.facelite.runtime.RuntimeSettingsStore
-import com.swu.os.facelite.runtime.Week7Profile
 import com.swu.os.facelite.runtime.Week7Profiles
 import com.swu.os.facelite.runtime.withProfile
 import com.swu.os.facelite.telemetry.TelemetryCsvWriter
@@ -630,23 +627,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showRuntimeConfigDialog() {
-        val configurations = buildList {
-            for (mode in RuntimeMode.entries) {
-                Week7Profiles.all.forEach { profile ->
-                    add(settings.copy(mode = mode).withProfile(profile))
-                }
-            }
+        val configurations = RuntimeMode.entries.flatMap { mode ->
+            Week7Profiles.all.map { profile -> mode to profile }
         }
-        val labels = configurations.map {
-            "${modeLabel(it.mode)} · ${it.edgeFaceVariant.name} · ${it.backpressurePolicy.name} · ${it.threadCount} 线程"
+        val labels = configurations.map { (mode, profile) ->
+            "${modeLabel(mode)} · ${profile.label}"
         }.toTypedArray()
-        var selected = configurations.indexOfFirst {
-            it.mode == settings.mode &&
-                it.threadCount == settings.threadCount &&
-                it.queueCapacity == settings.queueCapacity &&
-                it.maxInFlight == settings.maxInFlight &&
-                it.edgeFaceVariant == settings.edgeFaceVariant &&
-                it.backpressurePolicy == settings.backpressurePolicy
+        var selected = configurations.indexOfFirst { (mode, profile) ->
+            mode == settings.mode && profile.matches(settings)
         }.coerceAtLeast(0)
 
         AlertDialog.Builder(this)
@@ -655,7 +643,8 @@ class MainActivity : ComponentActivity() {
                 selected = index
             }
             .setPositiveButton("应用并重启") { _, _ ->
-                settings = configurations[selected]
+                val (mode, profile) = configurations[selected]
+                settings = settings.copy(mode = mode).withProfile(profile)
                 RuntimeSettingsStore.save(this, settings)
                 toastOnUi("配置已保存，正在重启…")
                 recreate()
