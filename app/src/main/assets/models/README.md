@@ -5,6 +5,7 @@ The application expects these files in this directory:
 ```text
 det_500m.onnx
 edgeface_xxs.onnx
+edgeface_xxs_fp16.onnx
 minifasnetv2.onnx
 ```
 
@@ -38,3 +39,7 @@ BBF14A0F3FFAEE0084F2EF8084591A6AB6800BE10ED2992FD255C1DFDC33518B
 
 EdgeFace and MiniFASNetV2 conversion commands are documented in
 `tools/model-conversion/README.md`.
+
+`edgeface_xxs_fp16.onnx` is optional. It is generated only for the Week 7
+model-variant experiment and must be validated before comparing accuracy or
+latency with `edgeface_xxs.onnx`.

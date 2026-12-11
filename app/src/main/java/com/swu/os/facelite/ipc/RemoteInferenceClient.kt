@@ -51,6 +51,9 @@ class RemoteInferenceClient(
                     settings.threadCount,
                     settings.queueCapacity,
                     settings.maxInFlight,
+                    settings.edgeFaceVariant.name,
+                    settings.backpressurePolicy.name,
+                    settings.adaptiveLatencyThresholdMs,
                 )
             } catch (_: RemoteException) {
                 false

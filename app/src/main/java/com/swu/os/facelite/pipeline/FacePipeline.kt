@@ -28,7 +28,10 @@ data class PipelineResult(
     val recognitionMs: Long = 0L,
 )
 
-class FacePipeline(context: Context) : AutoCloseable {
+class FacePipeline(
+    context: Context,
+    edgeFaceModelAssetPath: String = EdgeFaceDetector.DEFAULT_MODEL_ASSET,
+) : AutoCloseable {
     companion object {
         const val RECOGNITION_THRESHOLD = 0.45f
         const val REAL_PROBABILITY_THRESHOLD = 0.65f
@@ -36,7 +39,7 @@ class FacePipeline(context: Context) : AutoCloseable {
 
     private val appContext = context.applicationContext
     private val detector = ScrfdDetector(context)
-    private val edgeFace = EdgeFaceDetector(context)
+    private val edgeFace = EdgeFaceDetector(context, edgeFaceModelAssetPath)
     private val livenessDetector = LivenessDetector(context)
     private val store = EmbeddingStore(appContext)
     private val livenessSmoother = LivenessSmoother()

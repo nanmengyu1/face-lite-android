@@ -41,7 +41,7 @@
 
 | 周次 | 任务 | 状态 | 当前证据 | 未完成事项 |
 |---|---|---|---|---|
-| 1 | Git 仓库、忽略规则和基础工程 | [x] | Git 仓库、Gradle 工程、阶段性提交和两人分工记录 | 学校材料如要求法定姓名，需替换 Git 显示名 |
+| 1 | Git 仓库、忽略规则和基础工程 | [x] | Git 仓库、Gradle 工程、阶段性提交和三人分工记录 | 学校材料如要求法定姓名，需替换 Git 显示名 |
 | 1 | 开发环境和目标真机记录 | [x] | README 已记录 Android Studio 2025.3、JDK 21.0.7、Gradle 9.3.1、SDK 36.1 和 vivo V2055A 实测属性 | 后续性能实验必须保持相同设备和 APK 版本 |
 | 1 | 项目计划、架构、模型对比、数据合规 | [x] | `docs/` 下已有对应文档 | 最终版本需在第 8 周合并进总报告 |
 | 1 | 三类模型调研、转换和许可证记录 | [x] | 模型哈希、固定上游 commit、归档哈希、转换脚本和第三方说明已记录 | 最终提交前复核再分发许可 |
@@ -65,9 +65,10 @@
 | 6 | 单/双进程、线程和背压对照 | [x] | `summary.csv` 覆盖单进程 1/2/4 线程、队列 2/8、双进程 2 线程五组对照 | 无 |
 
 > 冲突合并说明：本周次状态以 `zzl` 分支的真机实测结果和基线 CSV 为准；`master` 分支的两人分工、PR 规则、第 3-4 周真机验证和 E017 错误记录均已保留。`master` 中“代码已实现但未验证”的旧状态已被本次实测结果替代。
-| 7 | 模型侧优化 | [ ] | 未开始 | 至少完成 FP32 与 FP16/INT8 等一组对照 |
-| 7 | 系统侧优化 | [ ] | 未开始 | 至少完成线程、队列、跳帧或拷贝优化之一 |
+| 7 | 模型侧优化 | [x] | 已实现 EdgeFace FP32/FP16 变体、转换参数、运行配置和模型大小遥测；Debug 编译通过 | 尚未生成 FP16 文件，未做精度或延迟验证 |
+| 7 | 系统侧优化 | [x] | 已实现 BOUNDED_QUEUE、LATEST_ONLY、ADAPTIVE 和覆盖帧统计 | 尚未做真机背压对照 |
 | 7 | 优化前后重复测试及误差分析 | [ ] | 未开始 | 生成优化前后 CSV、统计表和问题分析 |
+| 7 | 创新模块：自适应帧新鲜度控制 | [x] | 根据近期端到端延迟自动切换限流/最新帧合并，并在状态页显示 | 尚未验证阈值和效果 |
 | 8 | 最终 APK、完整工程和 README | [ ] | 当前有第 4 周 Debug APK | 最终版本构建、真机安装和文档复核 |
 | 8 | Word 实验报告 | [ ] | 未开始 | 按本计划结构整理已有证据，不补造数据 |
 | 8 | PPT、分工贡献和现场演示 | [ ] | 未开始 | 15-20 页 PPT、8-10 分钟汇报和现场操作 |
@@ -90,6 +91,7 @@
 3. 本次 PR 明确不包含 Perfetto Trace、Profiler/状态页截图。
 4. 基线数据目前每组为一次连续采集，仍需按课程要求补充独立重复运行。
 5. 当前按三人小组登记；学校材料如要求法定姓名，需统一替换 Git 显示名。
+6. 第 7 周 FP16 模型、优化对照、准确率和性能数据尚未生成。
 
 ## 四、总体技术路线
 
@@ -393,6 +395,7 @@ experiments/
 | 2026-12-10 | 拉取线上第 3-4 周验证提交并建立 PR 分工强制规则 | 已快进到 `a118d31`；确认新增成员 `Li-chenjunxu`；分工表改为两人小组；新增 PR 模板；规定以后每次 PR 必须更新分工文档 | 学校法定姓名仍需按实际登记信息确认 | `git fetch/merge --ff-only`；`docs/contributions.md`；`.github/pull_request_template.md`；`AGENTS.md` |
 | 2026-12-09 | 在 HUAWEI ADY-AL00 上完成第 3-4 周真机验证并补齐环境 | 环境打通（JDK 21.0.11、Gradle 9.3.1、android-36.1、build-tools 36.1.0）；三个 ONNX 重新生成并校验（EdgeFace 1.97e-06、MiniFASNetV2 7.15e-07）；APK 构建安装；第 3 周注册/识别/覆盖/删除/重启/空列表/暂停全部通过；第 4 周真人 0.999、打印照片 0.010、屏幕回放 0.000 | FMR/FNMR 仍缺多身份样本；运行视频因设备无 `screenrecord` 未录；多光照与遮挡未复测 | `docs/week3-week4-verification.md`；`experiments/week3-recognition-samples.csv`；`experiments/week4-liveness-summary.csv`；`experiments/screenshots/w3-*.jpg`、`w4-*.jpg` |
 | 2026-12-11 | 合并最新 `master` 并完善 PR #3 | 解决总计划冲突；保留 master 的两人分工、PR 规则和第 3-4 周记录；采用 zzl 的第 5-6 周实测状态；移除 Perfetto Trace 和状态截图验收声明；补充 zzl0407 分工；移除导致 TLS 失败的 Aliyun Maven 镜像并恢复官方仓库 | 第 4 周运行视频、多身份 FMR/FNMR 和每组独立重复基线仍需后续补充 | `git merge origin/master`；`docs/project-master-plan.md`；`docs/week6-baseline-report.md`；`docs/contributions.md`；移除镜像后 `:app:assembleDebug` 构建成功 |
+| 2026-12-11 | 实现第 7 周模型侧和系统侧优化代码及实验工具 | EdgeFace FP32/FP16 切换、最新帧合并、自适应背压、状态/CSV 指标、8 个实验配置、实验编排和统计脚本已实现；Debug 构建成功 | 未生成 FP16 模型，未运行优化前后实验，不声明任何性能或精度收益 | `docs/week7-optimization.md`、`docs/optimization-matrix.md`、`scripts/run_week7_matrix.ps1`、`scripts/summarize_week7.py`；`:app:assembleDebug` |
 
 ## 十四、后续更新规则
 

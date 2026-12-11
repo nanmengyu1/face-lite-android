@@ -39,9 +39,15 @@ import com.swu.os.facelite.ipc.InferenceErrorCode
 import com.swu.os.facelite.ipc.InferenceResponse
 import com.swu.os.facelite.ipc.LocalInferenceClient
 import com.swu.os.facelite.ipc.RemoteInferenceClient
+import com.swu.os.facelite.runtime.BackpressurePolicy
+import com.swu.os.facelite.runtime.EdgeFaceModelVariant
+import com.swu.os.facelite.runtime.FramePolicyInferenceClient
 import com.swu.os.facelite.runtime.RuntimeMode
 import com.swu.os.facelite.runtime.RuntimeSettings
 import com.swu.os.facelite.runtime.RuntimeSettingsStore
+import com.swu.os.facelite.runtime.Week7Profile
+import com.swu.os.facelite.runtime.Week7Profiles
+import com.swu.os.facelite.runtime.withProfile
 import com.swu.os.facelite.telemetry.TelemetryCsvWriter
 import com.swu.os.facelite.ui.DetectionOverlayView
 import org.json.JSONObject
@@ -109,7 +115,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        settings = RuntimeSettingsStore.load(this)
+        settings = loadIntentSettings(intent)
+        RuntimeSettingsStore.save(this, settings)
         telemetryWriter = TelemetryCsvWriter(this)
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
@@ -232,7 +239,7 @@ class MainActivity : ComponentActivity() {
         }
 
     private fun initializeInferenceClient() {
-        inferenceClient = when (settings.mode) {
+        val baseClient: InferenceClient = when (settings.mode) {
             RuntimeMode.SINGLE_PROCESS -> LocalInferenceClient(this, settings).also {
                 showStatus(
                     "单进程模式\n线程 ${settings.threadCount} · 队列 ${settings.queueCapacity} · 在途 ${settings.maxInFlight}",
@@ -243,6 +250,19 @@ class MainActivity : ComponentActivity() {
                 showStatus("双进程模式\n$message\nPID=${Process.myPid()}")
             }
         }
+        inferenceClient = FramePolicyInferenceClient(baseClient, settings)
+    }
+
+    private fun loadIntentSettings(intent: android.content.Intent?): RuntimeSettings {
+        var loaded = RuntimeSettingsStore.load(this)
+        val profile = intent?.getStringExtra(EXTRA_WEEK7_PROFILE)
+            ?.let(Week7Profiles::byId)
+            ?: return loaded
+        val mode = intent.getStringExtra(EXTRA_PROCESS_MODE)
+            ?.let { runCatching { RuntimeMode.valueOf(it) }.getOrNull() }
+            ?: loaded.mode
+        loaded = loaded.copy(mode = mode).withProfile(profile)
+        return loaded
     }
 
     private fun ensureCameraPermission() {
@@ -368,6 +388,7 @@ class MainActivity : ComponentActivity() {
                                     InferenceErrorCode.CLIENT_BACKPRESSURE -> "客户端在途限制已满"
                                     InferenceErrorCode.SERVICE_REJECTED -> "推理队列已满"
                                     InferenceErrorCode.REQUEST_TIMEOUT -> "推理请求超时"
+                                    InferenceErrorCode.FRAME_COALESCED -> "旧帧已被最新帧覆盖"
                                     else -> "推理失败"
                                 }
                                 val currentRequestId = request.requestId
@@ -380,7 +401,9 @@ class MainActivity : ComponentActivity() {
                                         settings = currentSettings,
                                     )
                                 }
-                                showStatus("$label\n$message")
+                                if (code != InferenceErrorCode.FRAME_COALESCED) {
+                                    showStatus("$label\n$message")
+                                }
                             },
                         ),
                     )
@@ -489,6 +512,7 @@ class MainActivity : ComponentActivity() {
         statusView.text = buildString {
             append("${modeLabel(settings.mode)}  |  人脸 $faceCount")
             append("  |  #$lastRequestId")
+            append("  |  ${settings.edgeFaceVariant.name}/${settings.backpressurePolicy.name}")
             append("  |  PID ${Process.myPid()}")
             if (lastServicePid > 0 && lastServicePid != Process.myPid()) {
                 append(" → $lastServicePid")
@@ -608,28 +632,21 @@ class MainActivity : ComponentActivity() {
     private fun showRuntimeConfigDialog() {
         val configurations = buildList {
             for (mode in RuntimeMode.entries) {
-                for (threads in intArrayOf(1, 2, 4)) {
-                    for (policy in queuePolicies) {
-                        add(
-                            RuntimeSettings(
-                                mode = mode,
-                                threadCount = threads,
-                                queueCapacity = policy.first,
-                                maxInFlight = policy.second,
-                            ),
-                        )
-                    }
+                Week7Profiles.all.forEach { profile ->
+                    add(settings.copy(mode = mode).withProfile(profile))
                 }
             }
         }
         val labels = configurations.map {
-            "${modeLabel(it.mode)} · ${it.threadCount} 线程 · 队列 ${it.queueCapacity} · 在途 ${it.maxInFlight}"
+            "${modeLabel(it.mode)} · ${it.edgeFaceVariant.name} · ${it.backpressurePolicy.name} · ${it.threadCount} 线程"
         }.toTypedArray()
         var selected = configurations.indexOfFirst {
             it.mode == settings.mode &&
                 it.threadCount == settings.threadCount &&
                 it.queueCapacity == settings.queueCapacity &&
-                it.maxInFlight == settings.maxInFlight
+                it.maxInFlight == settings.maxInFlight &&
+                it.edgeFaceVariant == settings.edgeFaceVariant &&
+                it.backpressurePolicy == settings.backpressurePolicy
         }.coerceAtLeast(0)
 
         AlertDialog.Builder(this)
@@ -653,6 +670,7 @@ class MainActivity : ComponentActivity() {
             val value = JSONObject(json)
             buildString {
                 append("模式：${modeLabel(settings.mode)}\n")
+                append("模型/背压：${value.optString("modelVariant", settings.edgeFaceVariant.name)} / ${value.optString("backpressurePolicy", settings.backpressurePolicy.name)}\n")
                 append("主进程 PID：${Process.myPid()}\n")
                 append("推理进程 PID：${value.optInt("servicePid", 0).takeIf { it > 0 } ?: "-"}\n")
                 append("服务连接：${if (value.optBoolean("serviceConnected", false)) "正常" else "断开/重连中"}\n")
@@ -661,6 +679,7 @@ class MainActivity : ComponentActivity() {
                 append("在途任务限制/数量：${value.optInt("inFlightLimit", settings.maxInFlight)} / ${value.optInt("clientInFlight", 0)}\n")
                 append("服务可用许可：${value.optInt("availablePermits", 0)}\n")
                 append("活动推理线程：${value.optInt("activeWorkers", 0)}\n")
+                append("覆盖/等待帧：${value.optLong("coalescedFrames", 0)} / ${if (value.optBoolean("pendingFramePresent", false)) "有" else "无"}（${value.optLong("oldestPendingAgeMs", 0)} ms）\n")
                 append("已处理/丢弃/失败：${value.optLong("processedFrames", 0)} / ${value.optLong("droppedTasks", 0)} / ${value.optLong("failedTasks", 0)}\n")
                 append("IPC 平均/P50/P95：${value.optLong("ipcAverageMs", 0)} / ${value.optLong("ipcP50Ms", 0)} / ${value.optLong("ipcP95Ms", 0)} ms\n")
                 append("推理平均/P50/P95：${value.optLong("inferenceAverageMs", 0)} / ${value.optLong("inferenceP50Ms", 0)} / ${value.optLong("inferenceP95Ms", 0)} ms\n")
@@ -698,6 +717,7 @@ class MainActivity : ComponentActivity() {
         private const val HEAVY_FRAME_INTERVAL = 3
         private const val MAX_JPEG_BYTES = 900 * 1024
         private const val STATUS_REFRESH_MS = 500L
-        private val queuePolicies = listOf(2 to 2, 8 to 8)
+        private const val EXTRA_WEEK7_PROFILE = "week7_profile"
+        private const val EXTRA_PROCESS_MODE = "process_mode"
     }
 }

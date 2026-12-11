@@ -11,12 +11,13 @@ import kotlin.math.sqrt
 
 class EdgeFaceDetector(
     context: Context,
-    modelAssetPath: String = "models/edgeface_xxs.onnx",
+    modelAssetPath: String = DEFAULT_MODEL_ASSET,
 ) : AutoCloseable {
     companion object {
         const val MODEL_NAME = "EdgeFace-XXS"
         const val INPUT_SIZE = 112
         const val EMBEDDING_SIZE = 512
+        const val DEFAULT_MODEL_ASSET = "models/edgeface_xxs.onnx"
     }
 
     private val environment = OrtEnvironment.getEnvironment()
