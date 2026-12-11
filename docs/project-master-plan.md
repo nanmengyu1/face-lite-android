@@ -72,8 +72,8 @@
 | 8 | 最终 APK、完整工程和 README | [ ] | 0.7.0 Debug APK 已在 vivo V2055A 安装并完成启动、单/双进程、旋转和前后台回归 | 最终 Release 版本、完整复测和文档复核 |
 | 8 | Word 实验报告 | [ ] | 未开始 | 按本计划结构整理已有证据，不补造数据 |
 | 8 | PPT、分工贡献和现场演示 | [ ] | 未开始 | 15-20 页 PPT、8-10 分钟汇报和现场操作 |
-| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已记录路径截断和误用 Bash 的复现、重试与预防规则 | 无 |
-| 维护 | 保留功能的代码结构简化 | [x] | 统一模型加载、张量预处理和 Pipeline 结果构造；主界面改为静态 XML；统一推理配置比较；补齐 XML View 构造函数；`a30a45f` 后单测、编译、Lint 和真机回归通过 | 受控优化性能和 FP16 精度仍未测量 |
+| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已新增 E024 和每次命令调用前强制执行的前置检查，要求重新阅读完整 `pwsh.exe` 路径 | 无 |
+| 维护 | 保留功能的代码结构简化 | [x] | 统一模型加载、张量预处理和 Pipeline 结果构造；主界面改为静态 XML；统一推理配置比较；补齐 XML View 构造函数；移除高频黑底文字并完成低频稳定刷新；`09b3af5` 后单测、编译、Lint 和真机显示验证通过 | 受控优化性能和 FP16 精度仍未测量 |
 
 当前遗留小问题（不影响第 5–6 周验收）：
 
@@ -400,6 +400,7 @@ experiments/
 | 2026-12-11 | 简化第 7 周代码结构 | 合并配置定义到 `RuntimeSettings.kt`，将最新帧槽内联到背压客户端，使用统一配置匹配逻辑；删除 2 个辅助文件，功能和外部接口不变 | 仍需后续真机验证优化效果 | 提交 `b22e1a9`；`:app:assembleDebug` 构建成功 |
 | 2026-12-11 | 保留功能简化整体工程代码 | 新增统一 `OnnxModelRunner` 和 `BitmapTensor`，消除三模型重复的 ORT 会话、张量读取与 Bitmap 预处理；主界面从 Kotlin 动态构建改为 XML 并保留四个按钮和 CameraX 配置；Pipeline 改用单一结果构造入口；推理服务改用统一配置比较；新增 E021 Shell 错误记录；代码提交 `3074ca0` | 未安装 0.7.0 做整轮真机功能回归；Lint 在 `lintAnalyzeDebug` 阶段长时间停滞并中止；未声明任何性能变化 | `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --console=plain` 成功；`git diff --cached --check` 无错误；保存 SCRFD RGB、EdgeFace RGB、MiniFASNetV2 BGR 预处理与 2 个 ORT intra-op 线程参数 |
 | 2026-12-11 | 修复简化界面真机启动回归并完成静态/真机验证 | 真机发现 XML 膨胀缺少 `DetectionOverlayView(Context, AttributeSet)` 构造并修复；补齐字符串、主题、应用图标和关闭备份规则；Lint 从 3 errors/10 warnings 降至排除不可运行检测器后 `No issues found`；单进程、LATEST_ONLY、双进程、状态页、暂停/恢复、注册/删除入口、旋转和前后台恢复通过；代码提交 `a30a45f` | Gradle `:app:lintDebug` 仍受 Maven 下载问题阻塞，使用 SDK Lint 并排除 `GradleDetector` 与 `Instantiatable` 工具误报组；非 Root 设备无法注入 `SIGKILL` 重测服务重连；FP16 文件和受控性能矩阵仍未完成 | `testDebugUnitTest`、`assembleDebug` 成功；`lint.bat` 输出 `No issues found`、退出码 0；0.7.0 版本号 3；单进程 PID 17536；双进程主/推理 PID 17536/5100；双进程 IPC P50/P95 4/8 ms；多次旋转和前后台切换 PID 不变且无 `FATAL EXCEPTION`；证据见 `experiments/screenshots/w7-*.png` |
+| 2026-12-11 | 修复黑底状态框高频刷新和文字难以辨认 | 顶部状态改为无底色带阴影文字并按 1 秒刷新；推理错误提示限频为 5 秒一次且保留 2 秒；检测置信度和底部流程提示移除黑底，改用带阴影文字；检测框和五点仍实时更新；提交 `09b3af5` | 尚未做长时间观看舒适度和 UI 帧耗时统计 | `testDebugUnitTest`、`assembleDebug`、SDK Lint `No issues found`；0.7.0 真机冷启动成功；间隔截图 `w7-clean-ui-1.png`、`w7-clean-ui-2.png`；日志无 `FATAL EXCEPTION` |
 
 ## 十四、后续更新规则
 

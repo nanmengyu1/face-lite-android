@@ -69,8 +69,9 @@ adb shell am start -n com.swu.os.facelite/.MainActivity `
 | 横竖屏重建 | 连续往返旋转后主/推理 PID 不变；无 `FATAL EXCEPTION`、`SIGABRT` 或 destroyed mutex |
 | 前后台切换 | 两进程均存活；返回为 HOT 启动，PID 不变，错误日志为空 |
 | 交互入口 | 暂停/恢复识别、注册对话框、模板删除列表和状态页动态字段均正常 |
+| 状态显示稳定性 | 顶部状态最多每 1 秒刷新；推理错误最多每 5 秒提示一次并保留 2 秒；检测置信度、顶部状态和底部提示均改为带阴影文字，不再使用黑色矩形 |
 
-真机回归同时发现并修复了 XML 膨胀缺少 `DetectionOverlayView(Context, AttributeSet)` 构造函数的问题。相关截图保存在本机 `experiments/screenshots/w7-*.png`，人脸截图按项目规则不进入 Git。
+真机回归同时发现并修复了 XML 膨胀缺少 `DetectionOverlayView(Context, AttributeSet)` 构造函数的问题。状态显示改造后的连续截图保存在本机 `experiments/screenshots/w7-clean-ui-1.png` 和 `w7-clean-ui-2.png`，人脸截图按项目规则不进入 Git。
 
 静态检查使用 SDK `lint.bat` 对 Gradle 生成的 Lint 模型执行。由于 SDK Lint 9.0.0 缺少 Groovy 且无法正确解析当前 AGP 依赖，排除 `GradleDetector` 和 `Instantiatable` 两个工具误报组后，结果为 `No issues found`，退出码 0。完整 Gradle `:app:lintDebug` 仍受 Maven 依赖下载阻塞。
 
