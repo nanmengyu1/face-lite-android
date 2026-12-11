@@ -68,6 +68,9 @@ class MainActivity : ComponentActivity() {
     private val latestDisplayedRequest = AtomicLong(-1)
     private var lastStatsTime = 0L
     private var lastStatsFrames = 0L
+    private var lastStatusRenderMs = 0L
+    private var lastTransientStatusMs = 0L
+    private var statusSuppressedUntilMs = 0L
     private var cameraStarted = false
     private var heavyFrameCounter = 0
     private var lastFaceCount = -1
@@ -327,7 +330,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                                 if (code != InferenceErrorCode.FRAME_COALESCED) {
-                                    showStatus("$label\n$message")
+                                    showInferenceError("$label\n$message")
                                 }
                             },
                         ),
@@ -419,8 +422,13 @@ class MainActivity : ComponentActivity() {
         Trace.beginSection("FaceLite.display")
         try {
             overlayView.update(result.imageWidth, result.imageHeight, result.faces)
-            if (fps != null || result.livenessStable != null || faceCount != lastFaceCount) {
+            val nowMs = SystemClock.elapsedRealtime()
+            if (
+                nowMs >= statusSuppressedUntilMs &&
+                (faceCount != lastFaceCount || nowMs - lastStatusRenderMs >= STATUS_TEXT_INTERVAL_MS)
+            ) {
                 lastFaceCount = faceCount
+                lastStatusRenderMs = nowMs
                 renderStatus(faceCount, fps)
             }
             val displayedNs = SystemClock.elapsedRealtimeNanos()
@@ -615,6 +623,19 @@ class MainActivity : ComponentActivity() {
         if (destroyed) return
         runOnUiThread {
             if (destroyed) return@runOnUiThread
+            statusSuppressedUntilMs = SystemClock.elapsedRealtime() + TRANSIENT_STATUS_VISIBLE_MS
+            statusView.text = message
+        }
+    }
+
+    private fun showInferenceError(message: String) {
+        if (destroyed) return
+        runOnUiThread {
+            if (destroyed) return@runOnUiThread
+            val nowMs = SystemClock.elapsedRealtime()
+            if (nowMs - lastTransientStatusMs < TRANSIENT_STATUS_INTERVAL_MS) return@runOnUiThread
+            lastTransientStatusMs = nowMs
+            statusSuppressedUntilMs = nowMs + TRANSIENT_STATUS_VISIBLE_MS
             statusView.text = message
         }
     }
@@ -634,6 +655,9 @@ class MainActivity : ComponentActivity() {
         private const val HEAVY_FRAME_INTERVAL = 3
         private const val MAX_JPEG_BYTES = 900 * 1024
         private const val STATUS_REFRESH_MS = 500L
+        private const val STATUS_TEXT_INTERVAL_MS = 1_000L
+        private const val TRANSIENT_STATUS_INTERVAL_MS = 5_000L
+        private const val TRANSIENT_STATUS_VISIBLE_MS = 2_000L
         private const val EXTRA_WEEK7_PROFILE = "week7_profile"
         private const val EXTRA_PROCESS_MODE = "process_mode"
     }
