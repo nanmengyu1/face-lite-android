@@ -33,6 +33,13 @@ ADAPTIVE
 - 每次完成或失败后自动尝试提交等待中的最新帧。
 - 状态和遥测记录覆盖次数、是否存在等待帧及等待时间。
 
+代码结构保持精简：
+
+- 8 组实验配置直接定义在 `RuntimeSettings.kt`，不再维护独立配置类文件。
+- 单个最新等待帧的保存、取用和年龄计算内联在 `FramePolicyInferenceClient`。
+- 配置选择使用统一的 `Week7Profile.matches` 判断，避免主界面重复比较字段。
+- 重构后删除 2 个辅助 Kotlin 文件，功能与外部接口不变。
+
 ## 实验入口
 
 状态页“运行配置”提供 B0、M1、S1、C1、A1、T1、T2、T4 八组配置。也可通过启动参数选择：
@@ -56,3 +63,10 @@ adb shell am start -n com.swu.os.facelite/.MainActivity `
 - 没有安装或启动 0.7.0。
 - 没有运行优化前后实验。
 - 没有准确率、延迟、CPU、内存、功耗或 UI 卡顿数据。
+
+## 构建检查
+
+```text
+:app:assembleDebug
+BUILD SUCCESSFUL
+```

@@ -396,6 +396,7 @@ experiments/
 | 2026-12-09 | 在 HUAWEI ADY-AL00 上完成第 3-4 周真机验证并补齐环境 | 环境打通（JDK 21.0.11、Gradle 9.3.1、android-36.1、build-tools 36.1.0）；三个 ONNX 重新生成并校验（EdgeFace 1.97e-06、MiniFASNetV2 7.15e-07）；APK 构建安装；第 3 周注册/识别/覆盖/删除/重启/空列表/暂停全部通过；第 4 周真人 0.999、打印照片 0.010、屏幕回放 0.000 | FMR/FNMR 仍缺多身份样本；运行视频因设备无 `screenrecord` 未录；多光照与遮挡未复测 | `docs/week3-week4-verification.md`；`experiments/week3-recognition-samples.csv`；`experiments/week4-liveness-summary.csv`；`experiments/screenshots/w3-*.jpg`、`w4-*.jpg` |
 | 2026-12-11 | 合并最新 `master` 并完善 PR #3 | 解决总计划冲突；保留 master 的两人分工、PR 规则和第 3-4 周记录；采用 zzl 的第 5-6 周实测状态；移除 Perfetto Trace 和状态截图验收声明；补充 zzl0407 分工；移除导致 TLS 失败的 Aliyun Maven 镜像并恢复官方仓库 | 第 4 周运行视频、多身份 FMR/FNMR 和每组独立重复基线仍需后续补充 | `git merge origin/master`；`docs/project-master-plan.md`；`docs/week6-baseline-report.md`；`docs/contributions.md`；移除镜像后 `:app:assembleDebug` 构建成功 |
 | 2026-12-11 | 实现第 7 周模型侧和系统侧优化代码及实验工具 | EdgeFace FP32/FP16 切换、最新帧合并、自适应背压、状态/CSV 指标、8 个实验配置、实验编排和统计脚本已实现；Debug 构建成功；提交 `0abe34a` | 未生成 FP16 模型，未运行优化前后实验，不声明任何性能或精度收益 | `docs/week7-optimization.md`、`docs/optimization-matrix.md`、`scripts/run_week7_matrix.ps1`、`scripts/summarize_week7.py`；`:app:assembleDebug` |
+| 2026-12-11 | 简化第 7 周代码结构 | 合并配置定义到 `RuntimeSettings.kt`，将最新帧槽内联到背压客户端，使用统一配置匹配逻辑；删除 2 个辅助文件，功能和外部接口不变 | 仍需后续真机验证优化效果 | 提交 `b22e1a9`；`:app:assembleDebug` 构建成功 |
 
 ## 十四、后续更新规则
 
