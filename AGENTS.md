@@ -541,3 +541,25 @@ $items | Format-List
 
 - 每条命令调用前重新阅读“命令调用前置检查（强制执行）”。
 - PR 创建后再使用完整路径执行 `gh pr view` 核对编号、目标分支、draft 和合并状态。
+
+### E026 PR 登记提交命令被错误 Shell 拆分
+
+**现象**
+
+- 2026-12-12 提交 PR 分工记录时，`shell` 路径再次无效，命令被 `cmd` 解析。
+- `git add` 把分号包含进文件路径，报错 `pathspec 'docs/contributions.md;' did not match any files`。
+- 本次没有提交或推送错误内容。
+
+**原因**
+
+- 未执行命令前置检查，并在同一命令中串联多个 PowerShell 语句。
+
+**正确做法**
+
+- 严格复制完整 `pwsh.exe` 路径。
+- Git 暂存、提交和推送可以分步执行，出现错误时不得继续后续步骤。
+
+**预防检查**
+
+- 使用 `cmd` 风格报错和分号路径错误作为立即停止信号。
+- 提交前检查 `git diff --cached`，推送后检查提交 hash 和远端 upstream。
