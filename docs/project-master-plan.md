@@ -72,7 +72,8 @@
 | 8 | 最终 APK、完整工程和 README | [ ] | 当前有第 4 周 Debug APK | 最终版本构建、真机安装和文档复核 |
 | 8 | Word 实验报告 | [ ] | 未开始 | 按本计划结构整理已有证据，不补造数据 |
 | 8 | PPT、分工贡献和现场演示 | [ ] | 未开始 | 15-20 页 PPT、8-10 分钟汇报和现场操作 |
-| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已新增 E017，记录路径截断复现和完整路径重试结果 | 无 |
+| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已记录 E017、E021 等路径截断和误用 Bash 的复现、重试与预防规则 | 无 |
+| 维护 | 保留功能的代码结构简化 | [x] | 统一模型加载、张量预处理和 Pipeline 结果构造；主界面改为静态 XML；统一推理配置比较；`3074ca0` 后单元测试与 Debug 编译通过 | 尚未做整轮真机功能回归；本轮 Lint 在分析阶段停滞并已中止 |
 
 当前遗留小问题（不影响第 5–6 周验收）：
 
@@ -397,6 +398,7 @@ experiments/
 | 2026-12-11 | 合并最新 `master` 并完善 PR #3 | 解决总计划冲突；保留 master 的两人分工、PR 规则和第 3-4 周记录；采用 zzl 的第 5-6 周实测状态；移除 Perfetto Trace 和状态截图验收声明；补充 zzl0407 分工；移除导致 TLS 失败的 Aliyun Maven 镜像并恢复官方仓库 | 第 4 周运行视频、多身份 FMR/FNMR 和每组独立重复基线仍需后续补充 | `git merge origin/master`；`docs/project-master-plan.md`；`docs/week6-baseline-report.md`；`docs/contributions.md`；移除镜像后 `:app:assembleDebug` 构建成功 |
 | 2026-12-11 | 实现第 7 周模型侧和系统侧优化代码及实验工具 | EdgeFace FP32/FP16 切换、最新帧合并、自适应背压、状态/CSV 指标、8 个实验配置、实验编排和统计脚本已实现；Debug 构建成功；提交 `0abe34a` | 未生成 FP16 模型，未运行优化前后实验，不声明任何性能或精度收益 | `docs/week7-optimization.md`、`docs/optimization-matrix.md`、`scripts/run_week7_matrix.ps1`、`scripts/summarize_week7.py`；`:app:assembleDebug` |
 | 2026-12-11 | 简化第 7 周代码结构 | 合并配置定义到 `RuntimeSettings.kt`，将最新帧槽内联到背压客户端，使用统一配置匹配逻辑；删除 2 个辅助文件，功能和外部接口不变 | 仍需后续真机验证优化效果 | 提交 `b22e1a9`；`:app:assembleDebug` 构建成功 |
+| 2026-12-11 | 保留功能简化整体工程代码 | 新增统一 `OnnxModelRunner` 和 `BitmapTensor`，消除三模型重复的 ORT 会话、张量读取与 Bitmap 预处理；主界面从 Kotlin 动态构建改为 XML 并保留四个按钮和 CameraX 配置；Pipeline 改用单一结果构造入口；推理服务改用统一配置比较；新增 E021 Shell 错误记录；代码提交 `3074ca0` | 未安装 0.7.0 做整轮真机功能回归；Lint 在 `lintAnalyzeDebug` 阶段长时间停滞并中止；未声明任何性能变化 | `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --console=plain` 成功；`git diff --cached --check` 无错误；保存 SCRFD RGB、EdgeFace RGB、MiniFASNetV2 BGR 预处理与 2 个 ORT intra-op 线程参数 |
 
 ## 十四、后续更新规则
 

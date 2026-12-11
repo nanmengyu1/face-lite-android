@@ -418,3 +418,24 @@ $items | Format-List
 
 - 执行前检查 `shell` 字段是否为 PowerShell。
 - 任何 WSL 输出都不得作为仓库检查结果。
+
+### E021 代码简化任务中误用 Bash
+
+**现象**
+
+- 2026-12-11 检查 `MainActivity.kt` 时，执行器再次被错误指定为 Bash。
+- 命令只输出 WSL 未安装信息并返回退出码 1，没有读取或修改项目文件。
+
+**原因**
+
+- 调用参数填写错误，重复了 E001、E013、E017、E018 和 E020 的 Shell 选择问题。
+
+**正确做法**
+
+- 所有本地命令显式使用完整 PowerShell 路径。
+- 出现 WSL 或 `cmd` 风格错误时立即停止，并用完整 `pwsh.exe` 路径重跑。
+
+**预防检查**
+
+- 调用前再次核对 `shell` 字段以 `\dependencies\native\powershell\pwsh.exe` 结尾。
+- 不根据误 Shell 命令的输出判断任何代码或仓库状态。
