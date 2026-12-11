@@ -4,12 +4,13 @@
 
 ## 项目形式
 
-根据当前 Git 历史，项目登记为两人小组。
+根据当前 Git 历史，项目登记为三人小组。
 
 | Git/GitHub 身份 | 当前记录 |
 |---|---|
 | `nanmengyu1` | 项目负责人，负责整体设计、核心 Android 与系统机制实现 |
 | `Li-chenjunxu` | 参与第 3-4 周真机识别、活体验证、设备 UI 工具和测试数据整理 |
+| `zzl0407` | 参与第 5-6 周双进程、线程与背压真机验证，以及功能/性能基线采集和分析 |
 
 最终 Word、PPT 或学校表格如要求法定姓名，应以学校登记信息替换 Git 显示名，但不得改变实际负责模块和 commit 归属。
 
@@ -19,6 +20,7 @@
 |---|---|---|---|
 | nanmengyu1 | 项目整体设计与集成；CameraX、检测、识别、活体、双进程 IPC、线程池、Semaphore、状态页、遥测、文档和测试组织 | `app/src/main/java/com/swu/os/facelite/`、`docs/`、`scripts/`、`experiments/` | `3bafc67`、`003a499`、`3317b7a`、`fee7d0d`、`81e59bb`、`55b2416`、`98e3898`、`98a996a`、`8ee6453`、`145ddce`、`4a43885`、`11f2ef6` |
 | Li-chenjunxu | 第 3-4 周真机识别与活体验收；设备界面自动化、状态 OCR、测试 CSV 和设备截图整理 | `docs/week3-week4-verification.md`、`tools/device/`、`experiments/week3-recognition-samples.csv`、`experiments/week4-liveness-summary.csv`、`experiments/screenshots/` | `a118d31` |
+| zzl0407 | 第 5-6 周真机双进程和异常重连验证；线程/队列配置；基线采集、汇总脚本和基线报告 | `app/src/main/java/com/swu/os/facelite/liveness/LivenessDetector.kt`、`docs/week6-baseline-report.md`、`experiments/baseline/`、`experiments/logs/ipc.log`、`tools/make_summary.py`、`tools/summary.py` | `c2b4896`、`ff2fbf3`、`1fafb0f` |
 
 ## 模块对应
 
@@ -32,6 +34,7 @@
 | 进程与线程 | nanmengyu1 | AIDL、独立 `:inference` 进程、本地/远端客户端、有界线程池、Semaphore 和重连 | `ipc/`、`runtime/`、`app/src/main/aidl/` |
 | 性能观测 | nanmengyu1 | PID/TID、IPC 时间戳、CSV、Trace 区段和 Perfetto 工具 | `telemetry/`、`scripts/capture_perfetto.ps1`、`scripts/pull_telemetry.ps1` |
 | 第 3-4 周真机验收 | Li-chenjunxu | 注册、识别、删除、重启恢复、真人/打印/屏幕攻击验证和数据整理 | `docs/week3-week4-verification.md`、`tools/device/`、`experiments/` |
+| 第 5-6 周真机验证与基线 | zzl0407 | 双进程/IPC、线程与背压运行、进程重启、五组基线采集和报告 | `experiments/baseline/`、`experiments/logs/ipc.log`、`docs/week6-baseline-report.md`、`tools/make_summary.py`、`tools/summary.py` |
 | 测试与报告 | nanmengyu1 | 周计划、模型验证、开源来源、数据合规、证据记录和总计划 | `docs/`、`experiments/` |
 
 ## 开发辅助身份说明
@@ -65,6 +68,9 @@ fee7d0d docs: record connected test device environment
 4a43885 feat: implement dual-process inference and telemetry
 11f2ef6 docs: record project contributions
 a118d31 test: verify week 3 and week 4 on real device (#2)
+c2b4896 verify weeks 5-6 on device and record baselines
+ff2fbf3 docs: mark week 5-6 screenshot evidence complete
+1fafb0f docs: record remaining week 5-6 issues
 ```
 
 后续每次创建或更新 PR，都必须同步更新本文件，写明本次贡献成员、负责模块、文件、源 commit 和验证证据。

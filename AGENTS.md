@@ -355,3 +355,45 @@ $items | Format-List
 
 - 每次调用前核对路径以 `\dependencies\native\powershell\pwsh.exe` 结尾。
 - 不根据失败命令的输出判断仓库、文件或网络状态。
+
+### E018 合并 PR 分支时误用 Bash
+
+**现象**
+
+- 2026-12-11 在检查 `settings.gradle.kts` 时误把执行器指定为 Bash。
+- 系统再次输出 WSL 未安装并返回退出码 1，未执行任何文件读取或修改。
+
+**原因**
+
+- 调用参数填写错误，重复了 E001、E013 和 E017 所记录的环境问题。
+
+**正确做法**
+
+- 每条本地命令显式使用 PowerShell。
+- 发现 WSL 输出时立即停止并用 PowerShell 重跑。
+
+**预防检查**
+
+- 调用前确认 `shell` 为 PowerShell。
+- 不把误 Shell 的命令结果用于判断仓库状态。
+
+### E019 Aliyun Maven 镜像导致 Gradle TLS 握手失败
+
+**现象**
+
+- `zzl` 分支加入 Aliyun Maven 镜像后，`compileDebugAidl` 在下载 `lifecycle-runtime-android:2.9.0` 时失败。
+- 错误为 `Remote host terminated the handshake`，构建等待约 6 分钟后失败。
+
+**原因**
+
+- 当前网络环境无法正常完成该镜像的 TLS 握手。
+
+**正确做法**
+
+- 移除不必要的 Aliyun 镜像，恢复项目原有 `google()`、`mavenCentral()` 和 `gradlePluginPortal()`。
+- 如需镜像，应通过用户级 Gradle 配置处理，不把特定网络环境写入仓库。
+
+**预防检查**
+
+- PR 不应包含与本机网络环境绑定的仓库地址。
+- 合并后至少执行一次 `:app:assembleDebug` 构建检查。
