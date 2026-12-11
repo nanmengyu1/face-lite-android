@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FaceLite</string>
+    <string name="status_initializing">正在初始化推理模式…</string>
+    <string name="pipeline_hint">检测 → 活体 → 身份识别</string>
+    <string name="action_register">注册</string>
+    <string name="action_pause_recognition">暂停识别</string>
+    <string name="action_start_recognition">开始识别</string>
+    <string name="action_delete">删除</string>
+    <string name="action_status">状态</string>
+</resources>

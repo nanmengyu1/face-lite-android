@@ -12,12 +12,8 @@ import android.os.Process
 import android.os.SystemClock
 import android.os.Trace
 import android.util.Size
-import android.view.Gravity
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
-import android.widget.FrameLayout
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -39,9 +35,12 @@ import com.swu.os.facelite.ipc.InferenceErrorCode
 import com.swu.os.facelite.ipc.InferenceResponse
 import com.swu.os.facelite.ipc.LocalInferenceClient
 import com.swu.os.facelite.ipc.RemoteInferenceClient
+import com.swu.os.facelite.runtime.FramePolicyInferenceClient
 import com.swu.os.facelite.runtime.RuntimeMode
 import com.swu.os.facelite.runtime.RuntimeSettings
 import com.swu.os.facelite.runtime.RuntimeSettingsStore
+import com.swu.os.facelite.runtime.Week7Profiles
+import com.swu.os.facelite.runtime.withProfile
 import com.swu.os.facelite.telemetry.TelemetryCsvWriter
 import com.swu.os.facelite.ui.DetectionOverlayView
 import org.json.JSONObject
@@ -69,6 +68,9 @@ class MainActivity : ComponentActivity() {
     private val latestDisplayedRequest = AtomicLong(-1)
     private var lastStatsTime = 0L
     private var lastStatsFrames = 0L
+    private var lastStatusRenderMs = 0L
+    private var lastTransientStatusMs = 0L
+    private var statusSuppressedUntilMs = 0L
     private var cameraStarted = false
     private var heavyFrameCounter = 0
     private var lastFaceCount = -1
@@ -109,11 +111,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        settings = RuntimeSettingsStore.load(this)
+        settings = loadIntentSettings(intent)
+        RuntimeSettingsStore.save(this, settings)
         telemetryWriter = TelemetryCsvWriter(this)
         window.statusBarColor = Color.BLACK
         window.navigationBarColor = Color.BLACK
-        setContentView(buildInterface())
+        setContentView(R.layout.activity_main)
+        bindInterface()
         initializeInferenceClient()
         ensureCameraPermission()
     }
@@ -131,78 +135,28 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private fun buildInterface(): ViewGroup {
-        val root = FrameLayout(this).apply {
-            setBackgroundColor(Color.BLACK)
-        }
-        previewView = PreviewView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            )
+    private fun bindInterface() {
+        previewView = findViewById<PreviewView>(R.id.previewView).apply {
             scaleType = PreviewView.ScaleType.FILL_CENTER
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
         }
-        overlayView = DetectionOverlayView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT,
-            )
-        }
-        statusView = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 12.5f
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            setBackgroundColor(Color.argb(215, 10, 16, 22))
-            text = "正在初始化推理模式…"
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP,
-            ).apply {
-                setMargins(dp(12), dp(18), dp(12), 0)
-            }
-        }
-        val hint = TextView(this).apply {
-            setTextColor(Color.WHITE)
-            textSize = 13f
-            gravity = Gravity.CENTER
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-            setBackgroundColor(Color.argb(165, 10, 16, 22))
-            text = "检测 → 活体 → 身份识别"
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
-            ).apply {
-                bottomMargin = dp(82)
-            }
-        }
-        val controls = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
-            setPadding(dp(6), dp(8), dp(6), dp(12))
-            setBackgroundColor(Color.argb(225, 8, 13, 18))
-            layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM,
-            )
-        }
-
-        val registerButton = actionButton("注册")
-        recognizeButton = actionButton(if (recognitionEnabled) "暂停识别" else "开始识别")
-        val deleteButton = actionButton("删除")
-        val statusButton = actionButton("状态")
-        controls.addView(registerButton, weightedButtonParams())
-        controls.addView(recognizeButton, weightedButtonParams())
-        controls.addView(deleteButton, weightedButtonParams())
-        controls.addView(statusButton, weightedButtonParams())
+        overlayView = findViewById(R.id.overlayView)
+        statusView = findViewById(R.id.statusView)
+        recognizeButton = findViewById(R.id.recognizeButton)
+        val registerButton = findViewById<Button>(R.id.registerButton)
+        val deleteButton = findViewById<Button>(R.id.deleteButton)
+        val statusButton = findViewById<Button>(R.id.statusButton)
 
         registerButton.setOnClickListener { showRegistrationDialog() }
         recognizeButton.setOnClickListener {
             recognitionEnabled = !recognitionEnabled
-            recognizeButton.text = if (recognitionEnabled) "暂停识别" else "开始识别"
+            recognizeButton.setText(
+                if (recognitionEnabled) {
+                    R.string.action_pause_recognition
+                } else {
+                    R.string.action_start_recognition
+                },
+            )
             if (!recognitionEnabled) {
                 lastIdentityLabel = "身份：识别已暂停"
                 renderStatus(lastFaceCount)
@@ -210,29 +164,10 @@ class MainActivity : ComponentActivity() {
         }
         deleteButton.setOnClickListener { showDeleteDialog() }
         statusButton.setOnClickListener { showSystemStatusDialog() }
-
-        root.addView(previewView)
-        root.addView(overlayView)
-        root.addView(statusView)
-        root.addView(hint)
-        root.addView(controls)
-        return root
     }
-
-    private fun actionButton(text: String): Button = Button(this).apply {
-        this.text = text
-        textSize = 12.5f
-        isAllCaps = false
-    }
-
-    private fun weightedButtonParams(): LinearLayout.LayoutParams =
-        LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-            marginStart = dp(3)
-            marginEnd = dp(3)
-        }
 
     private fun initializeInferenceClient() {
-        inferenceClient = when (settings.mode) {
+        val baseClient: InferenceClient = when (settings.mode) {
             RuntimeMode.SINGLE_PROCESS -> LocalInferenceClient(this, settings).also {
                 showStatus(
                     "单进程模式\n线程 ${settings.threadCount} · 队列 ${settings.queueCapacity} · 在途 ${settings.maxInFlight}",
@@ -243,6 +178,19 @@ class MainActivity : ComponentActivity() {
                 showStatus("双进程模式\n$message\nPID=${Process.myPid()}")
             }
         }
+        inferenceClient = FramePolicyInferenceClient(baseClient, settings)
+    }
+
+    private fun loadIntentSettings(intent: android.content.Intent?): RuntimeSettings {
+        var loaded = RuntimeSettingsStore.load(this)
+        val profile = intent?.getStringExtra(EXTRA_WEEK7_PROFILE)
+            ?.let(Week7Profiles::byId)
+            ?: return loaded
+        val mode = intent.getStringExtra(EXTRA_PROCESS_MODE)
+            ?.let { runCatching { RuntimeMode.valueOf(it) }.getOrNull() }
+            ?: loaded.mode
+        loaded = loaded.copy(mode = mode).withProfile(profile)
+        return loaded
     }
 
     private fun ensureCameraPermission() {
@@ -368,6 +316,7 @@ class MainActivity : ComponentActivity() {
                                     InferenceErrorCode.CLIENT_BACKPRESSURE -> "客户端在途限制已满"
                                     InferenceErrorCode.SERVICE_REJECTED -> "推理队列已满"
                                     InferenceErrorCode.REQUEST_TIMEOUT -> "推理请求超时"
+                                    InferenceErrorCode.FRAME_COALESCED -> "旧帧已被最新帧覆盖"
                                     else -> "推理失败"
                                 }
                                 val currentRequestId = request.requestId
@@ -380,7 +329,9 @@ class MainActivity : ComponentActivity() {
                                         settings = currentSettings,
                                     )
                                 }
-                                showStatus("$label\n$message")
+                                if (code != InferenceErrorCode.FRAME_COALESCED) {
+                                    showInferenceError("$label\n$message")
+                                }
                             },
                         ),
                     )
@@ -471,8 +422,13 @@ class MainActivity : ComponentActivity() {
         Trace.beginSection("FaceLite.display")
         try {
             overlayView.update(result.imageWidth, result.imageHeight, result.faces)
-            if (fps != null || result.livenessStable != null || faceCount != lastFaceCount) {
+            val nowMs = SystemClock.elapsedRealtime()
+            if (
+                nowMs >= statusSuppressedUntilMs &&
+                (faceCount != lastFaceCount || nowMs - lastStatusRenderMs >= STATUS_TEXT_INTERVAL_MS)
+            ) {
                 lastFaceCount = faceCount
+                lastStatusRenderMs = nowMs
                 renderStatus(faceCount, fps)
             }
             val displayedNs = SystemClock.elapsedRealtimeNanos()
@@ -489,6 +445,7 @@ class MainActivity : ComponentActivity() {
         statusView.text = buildString {
             append("${modeLabel(settings.mode)}  |  人脸 $faceCount")
             append("  |  #$lastRequestId")
+            append("  |  ${settings.edgeFaceVariant.name}/${settings.backpressurePolicy.name}")
             append("  |  PID ${Process.myPid()}")
             if (lastServicePid > 0 && lastServicePid != Process.myPid()) {
                 append(" → $lastServicePid")
@@ -606,30 +563,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showRuntimeConfigDialog() {
-        val configurations = buildList {
-            for (mode in RuntimeMode.entries) {
-                for (threads in intArrayOf(1, 2, 4)) {
-                    for (policy in queuePolicies) {
-                        add(
-                            RuntimeSettings(
-                                mode = mode,
-                                threadCount = threads,
-                                queueCapacity = policy.first,
-                                maxInFlight = policy.second,
-                            ),
-                        )
-                    }
-                }
-            }
+        val configurations = RuntimeMode.entries.flatMap { mode ->
+            Week7Profiles.all.map { profile -> mode to profile }
         }
-        val labels = configurations.map {
-            "${modeLabel(it.mode)} · ${it.threadCount} 线程 · 队列 ${it.queueCapacity} · 在途 ${it.maxInFlight}"
+        val labels = configurations.map { (mode, profile) ->
+            "${modeLabel(mode)} · ${profile.label}"
         }.toTypedArray()
-        var selected = configurations.indexOfFirst {
-            it.mode == settings.mode &&
-                it.threadCount == settings.threadCount &&
-                it.queueCapacity == settings.queueCapacity &&
-                it.maxInFlight == settings.maxInFlight
+        var selected = configurations.indexOfFirst { (mode, profile) ->
+            mode == settings.mode && profile.matches(settings)
         }.coerceAtLeast(0)
 
         AlertDialog.Builder(this)
@@ -638,7 +579,8 @@ class MainActivity : ComponentActivity() {
                 selected = index
             }
             .setPositiveButton("应用并重启") { _, _ ->
-                settings = configurations[selected]
+                val (mode, profile) = configurations[selected]
+                settings = settings.copy(mode = mode).withProfile(profile)
                 RuntimeSettingsStore.save(this, settings)
                 toastOnUi("配置已保存，正在重启…")
                 recreate()
@@ -653,6 +595,7 @@ class MainActivity : ComponentActivity() {
             val value = JSONObject(json)
             buildString {
                 append("模式：${modeLabel(settings.mode)}\n")
+                append("模型/背压：${value.optString("modelVariant", settings.edgeFaceVariant.name)} / ${value.optString("backpressurePolicy", settings.backpressurePolicy.name)}\n")
                 append("主进程 PID：${Process.myPid()}\n")
                 append("推理进程 PID：${value.optInt("servicePid", 0).takeIf { it > 0 } ?: "-"}\n")
                 append("服务连接：${if (value.optBoolean("serviceConnected", false)) "正常" else "断开/重连中"}\n")
@@ -661,6 +604,7 @@ class MainActivity : ComponentActivity() {
                 append("在途任务限制/数量：${value.optInt("inFlightLimit", settings.maxInFlight)} / ${value.optInt("clientInFlight", 0)}\n")
                 append("服务可用许可：${value.optInt("availablePermits", 0)}\n")
                 append("活动推理线程：${value.optInt("activeWorkers", 0)}\n")
+                append("覆盖/等待帧：${value.optLong("coalescedFrames", 0)} / ${if (value.optBoolean("pendingFramePresent", false)) "有" else "无"}（${value.optLong("oldestPendingAgeMs", 0)} ms）\n")
                 append("已处理/丢弃/失败：${value.optLong("processedFrames", 0)} / ${value.optLong("droppedTasks", 0)} / ${value.optLong("failedTasks", 0)}\n")
                 append("IPC 平均/P50/P95：${value.optLong("ipcAverageMs", 0)} / ${value.optLong("ipcP50Ms", 0)} / ${value.optLong("ipcP95Ms", 0)} ms\n")
                 append("推理平均/P50/P95：${value.optLong("inferenceAverageMs", 0)} / ${value.optLong("inferenceP50Ms", 0)} / ${value.optLong("inferenceP95Ms", 0)} ms\n")
@@ -679,6 +623,19 @@ class MainActivity : ComponentActivity() {
         if (destroyed) return
         runOnUiThread {
             if (destroyed) return@runOnUiThread
+            statusSuppressedUntilMs = SystemClock.elapsedRealtime() + TRANSIENT_STATUS_VISIBLE_MS
+            statusView.text = message
+        }
+    }
+
+    private fun showInferenceError(message: String) {
+        if (destroyed) return
+        runOnUiThread {
+            if (destroyed) return@runOnUiThread
+            val nowMs = SystemClock.elapsedRealtime()
+            if (nowMs - lastTransientStatusMs < TRANSIENT_STATUS_INTERVAL_MS) return@runOnUiThread
+            lastTransientStatusMs = nowMs
+            statusSuppressedUntilMs = nowMs + TRANSIENT_STATUS_VISIBLE_MS
             statusView.text = message
         }
     }
@@ -698,6 +655,10 @@ class MainActivity : ComponentActivity() {
         private const val HEAVY_FRAME_INTERVAL = 3
         private const val MAX_JPEG_BYTES = 900 * 1024
         private const val STATUS_REFRESH_MS = 500L
-        private val queuePolicies = listOf(2 to 2, 8 to 8)
+        private const val STATUS_TEXT_INTERVAL_MS = 1_000L
+        private const val TRANSIENT_STATUS_INTERVAL_MS = 5_000L
+        private const val TRANSIENT_STATUS_VISIBLE_MS = 2_000L
+        private const val EXTRA_WEEK7_PROFILE = "week7_profile"
+        private const val EXTRA_PROCESS_MODE = "process_mode"
     }
 }

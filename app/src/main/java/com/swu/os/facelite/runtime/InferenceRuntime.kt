@@ -14,6 +14,7 @@ import com.swu.os.facelite.pipeline.FacePipeline
 import com.swu.os.facelite.recognition.EmbeddingStore
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.util.Collections
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.ConcurrentHashMap
@@ -29,14 +30,8 @@ class InferenceRuntime(
     private val context: Context,
     private var config: RuntimeSettings,
 ) : AutoCloseable {
-    val configThreadCount: Int
-        get() = config.threadCount
-
-    val configQueueCapacity: Int
-        get() = config.queueCapacity
-
-    val configInFlightLimit: Int
-        get() = config.maxInFlight
+    val activeConfiguration: RuntimeSettings
+        get() = config
 
     private val appContext = context.applicationContext
     private val store = EmbeddingStore(appContext)
@@ -114,6 +109,9 @@ class InferenceRuntime(
             put("threadCount", config.threadCount)
             put("queueCapacity", config.queueCapacity)
             put("inFlightLimit", config.maxInFlight)
+            put("edgeFaceVariant", config.edgeFaceVariant.name)
+            put("backpressurePolicy", config.backpressurePolicy.name)
+            put("adaptiveLatencyThresholdMs", config.adaptiveLatencyThresholdMs)
             put("availablePermits", permits.availablePermits())
             put("activeWorkers", executor.activeCount)
             put("queueSize", executor.queue.size)
@@ -167,6 +165,9 @@ class InferenceRuntime(
                 inferenceStartedNs = inferenceStartedNs,
                 inferenceFinishedNs = inferenceFinishedNs,
                 resultSentNs = SystemClock.elapsedRealtimeNanos(),
+            ).copy(
+                modelVariant = config.edgeFaceVariant.name,
+                modelSizeBytes = currentModelSizeBytes(),
             )
             processed.incrementAndGet()
             latency.add(result.heavyStageMs.takeIf { it > 0 } ?: result.detectionMs)
@@ -190,11 +191,20 @@ class InferenceRuntime(
 
     private fun pipeline(): FacePipeline {
         threadPipelines.get()?.let { return it }
-        val created = FacePipeline(appContext)
+        val created = FacePipeline(
+            context = appContext,
+            edgeFaceModelAssetPath = config.edgeFaceVariant.assetPath,
+        )
         pipelinePools += created
         threadPipelines.set(created)
         return created
     }
+
+    private fun currentModelSizeBytes(): Long =
+        File(appContext.filesDir, File(config.edgeFaceVariant.assetPath).name)
+            .takeIf { it.exists() }
+            ?.length()
+            ?: 0L
 
     private fun createExecutor(settings: RuntimeSettings): ThreadPoolExecutor {
         val factory = ThreadFactory { runnable ->

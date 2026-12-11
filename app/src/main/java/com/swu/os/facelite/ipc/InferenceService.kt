@@ -6,6 +6,8 @@ import android.os.IBinder
 import android.os.SystemClock
 import android.os.Trace
 import com.swu.os.facelite.runtime.InferenceRuntime
+import com.swu.os.facelite.runtime.BackpressurePolicy
+import com.swu.os.facelite.runtime.EdgeFaceModelVariant
 import com.swu.os.facelite.runtime.RuntimeSettings
 
 class InferenceService : Service() {
@@ -67,20 +69,23 @@ class InferenceService : Service() {
             threadCount: Int,
             queueCapacity: Int,
             inFlightLimit: Int,
+            edgeFaceVariant: String,
+            backpressurePolicy: String,
+            adaptiveLatencyThresholdMs: Int,
         ): Boolean {
-            val normalized = RuntimeSettings(
-                threadCount = threadCount,
-                queueCapacity = queueCapacity,
-                maxInFlight = inFlightLimit,
-            ).normalized()
-            if (normalized.threadCount !in setOf(1, 2, 4)) return false
+            val normalized = runCatching {
+                RuntimeSettings(
+                    threadCount = threadCount,
+                    queueCapacity = queueCapacity,
+                    maxInFlight = inFlightLimit,
+                    edgeFaceVariant = EdgeFaceModelVariant.valueOf(edgeFaceVariant),
+                    backpressurePolicy = BackpressurePolicy.valueOf(backpressurePolicy),
+                    adaptiveLatencyThresholdMs = adaptiveLatencyThresholdMs,
+                ).normalized()
+            }.getOrNull() ?: return false
             synchronized(settingsLock) {
                 val oldRuntime = runtime
-                if (
-                    normalized.threadCount == oldRuntime.configThreadCount &&
-                    normalized.queueCapacity == oldRuntime.configQueueCapacity &&
-                    normalized.maxInFlight == oldRuntime.configInFlightLimit
-                ) {
+                if (normalized.sameInferenceConfiguration(oldRuntime.activeConfiguration)) {
                     return true
                 }
                 runtime = InferenceRuntime(applicationContext, normalized)

@@ -5,11 +5,16 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.util.AttributeSet
 import android.view.View
 import com.swu.os.facelite.detection.FaceDetection
 import kotlin.math.max
 
-class DetectionOverlayView(context: Context) : View(context) {
+class DetectionOverlayView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : View(context, attrs, defStyleAttr) {
     private var imageWidth = 0
     private var imageHeight = 0
     private var faces: List<FaceDetection> = emptyList()
@@ -24,13 +29,10 @@ class DetectionOverlayView(context: Context) : View(context) {
         style = Paint.Style.FILL
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.WHITE
-        textSize = dp(13f)
+        color = Color.rgb(70, 230, 145)
+        textSize = dp(15f)
         typeface = android.graphics.Typeface.DEFAULT_BOLD
-    }
-    private val labelBackground = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.argb(190, 16, 23, 30)
-        style = Paint.Style.FILL
+        setShadowLayer(dp(5f), 0f, dp(2f), Color.BLACK)
     }
 
     fun update(frameWidth: Int, frameHeight: Int, detections: List<FaceDetection>) {
@@ -61,20 +63,11 @@ class DetectionOverlayView(context: Context) : View(context) {
             canvas.drawRect(box, boxPaint)
 
             val label = "%.3f".format(face.score)
-            val textWidth = labelPaint.measureText(label)
-            val labelHeight = dp(24f)
-            val labelTop = (box.top - labelHeight).coerceAtLeast(0f)
-            canvas.drawRect(
-                box.left,
-                labelTop,
-                box.left + textWidth + dp(14f),
-                labelTop + labelHeight,
-                labelBackground,
-            )
+            val labelBaseline = (box.top - dp(7f)).coerceAtLeast(labelPaint.textSize)
             canvas.drawText(
                 label,
-                box.left + dp(7f),
-                labelTop + labelHeight - dp(7f),
+                box.left,
+                labelBaseline,
                 labelPaint,
             )
 

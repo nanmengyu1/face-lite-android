@@ -1,16 +1,15 @@
 package com.swu.os.facelite.detection
 
 import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.os.SystemClock
-import com.swu.os.facelite.model.ModelAssetLoader
-import java.nio.FloatBuffer
+import com.swu.os.facelite.model.BitmapTensor
+import com.swu.os.facelite.model.OnnxModelRunner
+import com.swu.os.facelite.model.toFloatArray
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -23,19 +22,11 @@ class ScrfdDetector(
         const val INPUT_SIZE = 640
     }
 
-    private val environment = OrtEnvironment.getEnvironment()
-    private val options = OrtSession.SessionOptions().apply {
-        setIntraOpNumThreads(2)
-        setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-    }
-    private val modelFile = ModelAssetLoader.ensure(context, modelAssetPath)
-    private val session = environment.createSession(modelFile.absolutePath, options)
-    private val inputName = session.inputNames.first()
-    private val outputCount = session.outputNames.size
+    private val model = OnnxModelRunner(context, modelAssetPath)
 
     init {
-        require(outputCount == 9) {
-            "Expected SCRFD with 9 outputs, got $outputCount"
+        require(model.outputCount == 9) {
+            "Expected SCRFD with 9 outputs, got ${model.outputCount}"
         }
     }
 
@@ -66,7 +57,12 @@ class ScrfdDetector(
             resized.recycle()
         }
 
-        val input = bitmapToNchw(inputBitmap)
+        val input = BitmapTensor.toNchw(
+            inputBitmap,
+            INPUT_SIZE,
+            BitmapTensor.ChannelOrder.RGB,
+            BitmapTensor.Normalization.SCRFD,
+        )
         inputBitmap.recycle()
         val preprocessMs = elapsedMs(preprocessStart)
 
@@ -75,20 +71,13 @@ class ScrfdDetector(
         val outputBoxes = ArrayList<FloatArray>(3)
         val outputKeypoints = ArrayList<FloatArray>(3)
 
-        OnnxTensor.createTensor(
-            environment,
-            FloatBuffer.wrap(input),
-            longArrayOf(1, 3, INPUT_SIZE.toLong(), INPUT_SIZE.toLong()),
-        ).use { inputTensor ->
-            session.run(mapOf(inputName to inputTensor)).use { outputs ->
-                for (index in 0 until 9) {
-                    val tensor = outputs[index] as OnnxTensor
-                    val values = tensor.floatBuffer.toFloatArray()
-                    when (index) {
-                        in 0..2 -> outputScores += values
-                        in 3..5 -> outputBoxes += values
-                        else -> outputKeypoints += values
-                    }
+        model.run(input, longArrayOf(1, 3, INPUT_SIZE.toLong(), INPUT_SIZE.toLong())) { outputs ->
+            for (index in 0 until 9) {
+                val values = (outputs[index] as OnnxTensor).toFloatArray()
+                when (index) {
+                    in 0..2 -> outputScores += values
+                    in 3..5 -> outputBoxes += values
+                    else -> outputKeypoints += values
                 }
             }
         }
@@ -117,33 +106,10 @@ class ScrfdDetector(
     }
 
     override fun close() {
-        session.close()
-        options.close()
-    }
-
-    private fun bitmapToNchw(bitmap: Bitmap): FloatArray {
-        val pixels = IntArray(INPUT_SIZE * INPUT_SIZE)
-        bitmap.getPixels(pixels, 0, INPUT_SIZE, 0, 0, INPUT_SIZE, INPUT_SIZE)
-        val planeSize = INPUT_SIZE * INPUT_SIZE
-        val output = FloatArray(3 * planeSize)
-
-        for (position in pixels.indices) {
-            val color = pixels[position]
-            val red = (color shr 16) and 0xff
-            val green = (color shr 8) and 0xff
-            val blue = color and 0xff
-            output[position] = (red - 127.5f) / 128f
-            output[planeSize + position] = (green - 127.5f) / 128f
-            output[planeSize * 2 + position] = (blue - 127.5f) / 128f
-        }
-        return output
+        model.close()
     }
 
     private fun elapsedMs(startNanos: Long): Long =
         (SystemClock.elapsedRealtimeNanos() - startNanos) / 1_000_000L
 
-    private fun java.nio.FloatBuffer.toFloatArray(): FloatArray {
-        rewind()
-        return FloatArray(remaining()).also { get(it) }
-    }
 }
