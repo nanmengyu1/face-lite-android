@@ -1,6 +1,6 @@
 # FaceLite 综合实验总计划书
 
-更新日期：2026-12-09
+更新日期：2026-12-11
 
 ## 一、文档用途
 
@@ -41,34 +41,37 @@
 
 | 周次 | 任务 | 状态 | 当前证据 | 未完成事项 |
 |---|---|---|---|---|
-| 1 | Git 仓库、忽略规则和基础工程 | [x] | Git 仓库、Gradle 工程、阶段性提交和 `docs/contributions.md` 分工记录 | 当前按单人项目登记；若实际为小组需补充成员姓名 |
+| 1 | Git 仓库、忽略规则和基础工程 | [x] | Git 仓库、Gradle 工程、阶段性提交和两人分工记录 | 学校材料如要求法定姓名，需替换 Git 显示名 |
 | 1 | 开发环境和目标真机记录 | [x] | README 已记录 Android Studio 2025.3、JDK 21.0.7、Gradle 9.3.1、SDK 36.1 和 vivo V2055A 实测属性 | 后续性能实验必须保持相同设备和 APK 版本 |
 | 1 | 项目计划、架构、模型对比、数据合规 | [x] | `docs/` 下已有对应文档 | 最终版本需在第 8 周合并进总报告 |
 | 1 | 三类模型调研、转换和许可证记录 | [x] | 模型哈希、固定上游 commit、归档哈希、转换脚本和第三方说明已记录 | 最终提交前复核再分发许可 |
 | 2 | 前置摄像头权限、预览、旋转和镜像 | [x] | `MainActivity.kt`、`RgbaBitmapConverter.kt` | 尚缺真机截图与旋转/镜像验证 |
 | 2 | SCRFD 预处理、解码、NMS 和绘制 | [x] | 检测代码、2 个单元测试和桌面推理记录；真机已验证无脸、单脸和 3 张人脸 | 无 |
 | 2 | 真机安装、运行和截图 | [x] | FaceLite 0.4.0 已安装运行；已采集权限请求、权限拒绝、无脸、单脸、多脸、横屏和前后台恢复截图；修复 ONNX Session 生命周期崩溃并通过压力测试 | 无 |
-| 3 | 五点对齐、EdgeFace 注册和识别 | [x] | `FaceAligner.kt`、`EdgeFaceDetector.kt`、模板存储 | 真机注册/识别截图及扩大样本阈值验证 |
-| 3 | 未知身份拒识和模板删除 | [x] | 阈值匹配和本地模板删除逻辑 | 真机删除、重启恢复及重复注册测试 |
-| 3 | 准确率、误接受和误拒绝数据 | [ ] | 仅有少量测试图相似度 | 建立固定测试集并记录 FNMR/FMR 或等价指标 |
-| 4 | MiniFASNetV2 推理和多帧稳定 | [x] | 活体检测、五帧中三帧稳定逻辑和样例验证 | 真人、打印照片、屏幕回放的真机测试 |
-| 4 | 三模型完整流水线 | [x] | `FacePipeline.kt` 已串联检测、活体、对齐和识别 | 当前仍是单进程、单线程顺序执行 |
-| 4 | 真机运行视频和阶段延迟记录 | [ ] | 当前无真机证据 | 连接真机后录制三类功能和多帧延迟 |
+| 3 | 五点对齐、EdgeFace 注册和识别 | [x] | `FaceAligner.kt`、`EdgeFaceDetector.kt`、模板存储；`docs/week3-week4-verification.md` 记录真机注册、同人识别 7 帧相似度 0.64–0.84 | 多光照、遮挡、戴眼镜条件下的阈值复测未做 |
+| 3 | 未知身份拒识和模板删除 | [x] | 阈值匹配和本地模板删除逻辑；真机验证删除、`force-stop` 重启恢复、同名重复注册覆盖、空列表 Toast | 无 |
+| 3 | 准确率、误接受和误拒绝数据 | [ ] | 仅有少量测试图相似度 | 建立多身份测试集并记录 FNMR/FMR；现场仅一名测试人员，无法构成负样本对 |
+| 4 | MiniFASNetV2 推理和多帧稳定 | [x] | 活体检测、五帧中三帧稳定逻辑；真机三场景：真人 0.999（14 帧）、打印照片 0.010（10 帧）、屏幕回放 0.000（10 帧） | 无 |
+| 4 | 三模型完整流水线 | [x] | `FacePipeline.kt` 已串联检测、活体、对齐和识别；0.6.0 支持单/双进程和可配置推理线程池 | 运行视频尚未录制 |
+| 4 | 真机运行视频和阶段延迟记录 | [ ] | 阶段延迟已记录（检测均值 135.8-169.0 ms，全流程 9.4-32.9 ms，见 `week3-week4-verification.md`） | 测试设备无 `screenrecord`，运行视频未录制 |
 | 5 | AIDL 和独立 `:inference` 进程 | [x] | 真机双进程验证通过：主进程与 `:inference` 进程 PID 并存 | 无 |
 | 5 | 推理线程池和线程命名 | [x] | 真机可见 `InferenceWorker` 线程，1/2/4 线程配置可切换 | 无 |
 | 5 | Semaphore、有界队列和丢帧 | [x] | 真机在 1 线程高负载下产生 `error_2` 丢帧，在途限制打到上限 | 无 |
-| 5 | PID/TID、IPC 日志和状态页 | [x] | 状态页动态显示 PID、许可、队列、线程、阶段延迟；`experiments/logs/ipc.log` 已保存 | 无（截图 `05-status.png`） |
-| 5 | 推理进程终止、超时和重连 | [x] | 真机 kill 推理进程后主进程存活，推理进程自动重启（10384→10830） | 无（截图 `07/08/09`） |
+| 5 | PID/TID、IPC 日志和状态页 | [x] | 状态页动态显示 PID、许可、队列、线程和阶段延迟；`experiments/logs/ipc.log` 已保存 | 按本次范围不要求状态页截图 |
+| 5 | 推理进程终止、超时和重连 | [x] | 真机 kill 推理进程后主进程存活，推理进程自动重启（10384→10830） | 按本次范围不要求过程截图 |
 | 6 | 摄像头 I/O 事件链时间戳 | [x] | 5 组基线 CSV 均含 `frame_arrived_ns` 至 `displayed_ns` 六个单调时钟时间戳 | 无 |
-| 6 | Perfetto/Profiler Trace | [x] | 已采集 66.7 MB Perfetto Trace：`experiments/traces/facelite-baseline.perfetto-trace` | 无（截图 `facelite-baseline.png`） |
+| 6 | Perfetto/Profiler Trace | [-] | 本次 PR 不包含 Perfetto Trace 或 Profiler 截图 | 明确排除，不作为本 PR 验收项 |
 | 6 | 功能与性能基线原始数据 | [x] | 5 组基线 CSV 与 `experiments/baseline/summary.csv` 已生成 | 无 |
 | 6 | 单/双进程、线程和背压对照 | [x] | `summary.csv` 覆盖单进程 1/2/4 线程、队列 2/8、双进程 2 线程五组对照 | 无 |
+
+> 冲突合并说明：本周次状态以 `zzl` 分支的真机实测结果和基线 CSV 为准；`master` 分支的两人分工、PR 规则、第 3-4 周真机验证和 E017 错误记录均已保留。`master` 中“代码已实现但未验证”的旧状态已被本次实测结果替代。
 | 7 | 模型侧优化 | [ ] | 未开始 | 至少完成 FP32 与 FP16/INT8 等一组对照 |
 | 7 | 系统侧优化 | [ ] | 未开始 | 至少完成线程、队列、跳帧或拷贝优化之一 |
 | 7 | 优化前后重复测试及误差分析 | [ ] | 未开始 | 生成优化前后 CSV、统计表和问题分析 |
 | 8 | 最终 APK、完整工程和 README | [ ] | 当前有第 4 周 Debug APK | 最终版本构建、真机安装和文档复核 |
 | 8 | Word 实验报告 | [ ] | 未开始 | 按本计划结构整理已有证据，不补造数据 |
 | 8 | PPT、分工贡献和现场演示 | [ ] | 未开始 | 15-20 页 PPT、8-10 分钟汇报和现场操作 |
+| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已新增 E017，记录路径截断复现和完整路径重试结果 | 无 |
 
 当前遗留小问题（不影响第 5–6 周验收）：
 
@@ -80,12 +83,13 @@
 | 状态页“丢弃”与 CSV `error_2` 口径不同 | 状态页只统计服务端 `SERVICE_REJECTED`，双进程下客户端会先拦截，真实丢帧记录在 CSV 的 `error_2` | 报告中以 CSV `error_2` 作为丢帧证据，并说明两处计数口径 |
 | `runs_dual_2t.csv` 曾缺表头 | 已在收尾时补齐表头，统计脚本也兼容无表头 | 后续采集前先清空 CSV 并重启应用，确保表头写入 |
 
-当前主要阻塞：
+当前遗留事项：
 
-1. 0.6.0 的第 5-6 周代码已完成并通过 Debug 编译，但按本次范围没有进行真机与性能验证。
-2. 第 6 周基线 CSV、Perfetto Trace 和配置对照尚未产生真实数据。
-3. 没有固定测试集和足够对照样本，识别、活体指标目前只能作为初步验证。
-4. 当前按单人项目登记；若学校材料要求真实姓名，需替换 Git 账号 `nanmengyu1`。
+1. 第 4 周运行视频尚未录制。
+2. 多身份误接受/误拒绝数据仍需补充。
+3. 本次 PR 明确不包含 Perfetto Trace、Profiler/状态页截图。
+4. 基线数据目前每组为一次连续采集，仍需按课程要求补充独立重复运行。
+5. 当前按三人小组登记；学校材料如要求法定姓名，需统一替换 Git 显示名。
 
 ## 四、总体技术路线
 
@@ -384,7 +388,11 @@ experiments/
 | 2026-12-09 | 归档用户提供的实际 FaceLite 多脸截图并完成第 2 周验收 | `04-multiface.jpg` 显示 `人脸 3`，三个检测框、15 个关键点、置信度 0.820/0.869/0.806、检测 96 ms、8.6 FPS | 第 2 周无剩余任务；后续进入第 3 周真机识别与活体回归 | 截图大小 151,125 bytes，864x1920，SHA-256 `2E420FFF6A0349BBDFE8CED6CC84E19431655C1881919BC4ACA4901A6E7657D1` |
 | 2026-12-09 | 实现第 5 周系统机制和第 6 周观测基础设施 | 0.6.0 已包含 AIDL 双进程、单/双模式、线程池、Semaphore、有界队列、PID/TID、状态页、超时重连、事件时间戳、CSV 和 Perfetto 脚本；Debug 构建成功 | 按本次“不包含验证”范围，未安装运行 0.6.0，未采集 Trace、CSV、CPU/内存或配置对照数据 | `docs/week5-week6-implementation.md`、`docs/io-event-chain.md`；`.\gradlew.bat :app:assembleDebug` 成功；APK 版本 0.6.0、versionCode 2 |
 | 2026-12-09 | 补齐项目分工与 commit 对应 | 根据 Git 历史登记为单人项目，列出负责模块、主要文件、代表性 commit 和完整提交范围 | 如学校要求真实姓名，需将 `nanmengyu1` 替换；如实际为多人小组，需追加其他成员记录 | `docs/contributions.md`；`git shortlog -sne --all` 显示一个人类提交账号和开发辅助身份 |
-| 2026-12-10 | 完成第 5-6 周真机验证并修复真机闪退 | 双进程 PID、`InferenceWorker` 线程、Semaphore/丢帧、杀进程重连均真机通过；修复近脸 Bitmap 回收闪退和 Perfetto 配置路径问题；采集 5 组基线并生成 `summary.csv` | 状态页动态值截图、断开/重连过程截图和 Trace 打开截图已补齐；模型 ONNX 哈希与仓库记录存在字节差异需在报告说明 | `experiments/baseline/*.csv`、`experiments/traces/facelite-baseline.perfetto-trace`、`experiments/traces/facelite-baseline.png`、`experiments/screenshots/05-status.png`、`experiments/screenshots/07-dual-connected.png`、`docs/week6-baseline-report.md` |
+| 2026-12-10 | 完成第 5-6 周真机验证并修复真机闪退 | 双进程 PID、`InferenceWorker` 线程、Semaphore/丢帧、杀进程重连均真机通过；修复近脸 Bitmap 回收闪退；采集 5 组基线并生成 `summary.csv` | 本次不包含 Perfetto Trace、Profiler/状态页截图；基线仍需独立重复运行；模型 ONNX 哈希与仓库记录存在字节差异需在报告说明 | `experiments/baseline/*.csv`、`experiments/logs/ipc.log`、`docs/week6-baseline-report.md` |
+| 2026-12-10 | 记录 PowerShell 路径截断错误复现 | 在 `AGENTS.md` 新增 E017，明确完整 `pwsh.exe` 路径和复测要求 | 本次仅维护错误记录，不涉及 FaceLite 功能修改 | 错误命令退出码 1 且由 `cmd` 报错；使用完整 PowerShell 路径重跑退出码 0 |
+| 2026-12-10 | 拉取线上第 3-4 周验证提交并建立 PR 分工强制规则 | 已快进到 `a118d31`；确认新增成员 `Li-chenjunxu`；分工表改为两人小组；新增 PR 模板；规定以后每次 PR 必须更新分工文档 | 学校法定姓名仍需按实际登记信息确认 | `git fetch/merge --ff-only`；`docs/contributions.md`；`.github/pull_request_template.md`；`AGENTS.md` |
+| 2026-12-09 | 在 HUAWEI ADY-AL00 上完成第 3-4 周真机验证并补齐环境 | 环境打通（JDK 21.0.11、Gradle 9.3.1、android-36.1、build-tools 36.1.0）；三个 ONNX 重新生成并校验（EdgeFace 1.97e-06、MiniFASNetV2 7.15e-07）；APK 构建安装；第 3 周注册/识别/覆盖/删除/重启/空列表/暂停全部通过；第 4 周真人 0.999、打印照片 0.010、屏幕回放 0.000 | FMR/FNMR 仍缺多身份样本；运行视频因设备无 `screenrecord` 未录；多光照与遮挡未复测 | `docs/week3-week4-verification.md`；`experiments/week3-recognition-samples.csv`；`experiments/week4-liveness-summary.csv`；`experiments/screenshots/w3-*.jpg`、`w4-*.jpg` |
+| 2026-12-11 | 合并最新 `master` 并完善 PR #3 | 解决总计划冲突；保留 master 的两人分工、PR 规则和第 3-4 周记录；采用 zzl 的第 5-6 周实测状态；移除 Perfetto Trace 和状态截图验收声明；补充 zzl0407 分工；移除导致 TLS 失败的 Aliyun Maven 镜像并恢复官方仓库 | 第 4 周运行视频、多身份 FMR/FNMR 和每组独立重复基线仍需后续补充 | `git merge origin/master`；`docs/project-master-plan.md`；`docs/week6-baseline-report.md`；`docs/contributions.md`；移除镜像后 `:app:assembleDebug` 构建成功 |
 
 ## 十四、后续更新规则
 

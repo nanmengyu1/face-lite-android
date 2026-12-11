@@ -20,6 +20,16 @@
 4. 只有经过代码检查、构建、测试、真机运行或文件核验的任务才能标记完成。
 5. 未完成任务必须保留在总计划中，不得因进入后续周次而删除。
 
+## PR 与分工文档
+
+1. 每次创建或更新 Pull Request 时，必须同步修改 `docs/contributions.md`。
+2. 分工记录必须写明本次 PR 涉及的人员、负责模块、主要文件、源 commit 和验证证据。
+3. 多人 PR 必须逐人记录，不得把其他成员的工作归到单一成员名下。
+4. 不得删除或覆盖其他成员已有的贡献记录；新 PR 只追加新记录或更新对应成员记录。
+5. PR 创建前必须按照 `.github/pull_request_template.md` 检查分工文档是否已更新。
+6. 如果 PR 没有代码改动，也要记录文档、数据、测试或流程改动及对应文件。
+7. 分工文档或 PR 模板未更新时，不得将 PR 标记为可合并。
+
 ## 本次任务中已经发生的错误
 
 ### E001 在 Windows 上错误使用 Bash
@@ -324,3 +334,66 @@ $items | Format-List
 
 - 每次修改模型生命周期或 Activity 重建逻辑后，执行多次前后台切换和横竖屏旋转。
 - 检查 `logcat` 中无 `FATAL EXCEPTION`、`SIGABRT` 或 `destroyed mutex`，并确认应用 PID 未变化。
+
+### E017 PowerShell 可执行文件路径再次被截断
+
+**现象**
+
+- 2026-12-10 的只读仓库核对任务中，`shell` 路径末尾被意外写成无效的 `_3g?`。
+- 命令退回 `cmd` 执行，输出中文乱码和“`$repo` 不是内部或外部命令”，退出码为 1。
+
+**原因**
+
+- 手工填写完整 PowerShell 路径时再次截断，重复了 E015 的环境问题。
+
+**正确做法**
+
+- 使用 `C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1119-907-0_26.1119.907.0_x64__3k8sg7r9htsxt\dependencies\native\powershell\pwsh.exe`。
+- 立即检查退出码和输出特征，确认落入 `cmd` 后改用完整路径重跑。
+
+**预防检查**
+
+- 每次调用前核对路径以 `\dependencies\native\powershell\pwsh.exe` 结尾。
+- 不根据失败命令的输出判断仓库、文件或网络状态。
+
+### E018 合并 PR 分支时误用 Bash
+
+**现象**
+
+- 2026-12-11 在检查 `settings.gradle.kts` 时误把执行器指定为 Bash。
+- 系统再次输出 WSL 未安装并返回退出码 1，未执行任何文件读取或修改。
+
+**原因**
+
+- 调用参数填写错误，重复了 E001、E013 和 E017 所记录的环境问题。
+
+**正确做法**
+
+- 每条本地命令显式使用 PowerShell。
+- 发现 WSL 输出时立即停止并用 PowerShell 重跑。
+
+**预防检查**
+
+- 调用前确认 `shell` 为 PowerShell。
+- 不把误 Shell 的命令结果用于判断仓库状态。
+
+### E019 Aliyun Maven 镜像导致 Gradle TLS 握手失败
+
+**现象**
+
+- `zzl` 分支加入 Aliyun Maven 镜像后，`compileDebugAidl` 在下载 `lifecycle-runtime-android:2.9.0` 时失败。
+- 错误为 `Remote host terminated the handshake`，构建等待约 6 分钟后失败。
+
+**原因**
+
+- 当前网络环境无法正常完成该镜像的 TLS 握手。
+
+**正确做法**
+
+- 移除不必要的 Aliyun 镜像，恢复项目原有 `google()`、`mavenCentral()` 和 `gradlePluginPortal()`。
+- 如需镜像，应通过用户级 Gradle 配置处理，不把特定网络环境写入仓库。
+
+**预防检查**
+
+- PR 不应包含与本机网络环境绑定的仓库地址。
+- 合并后至少执行一次 `:app:assembleDebug` 构建检查。

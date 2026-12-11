@@ -13,6 +13,7 @@ captures/
 gradle/gradle-daemon-jvm.properties
 __pycache__/
 *.pyc
+.playwright-mcp/
 app/src/main/assets/models/*.onnx
 !app/src/main/assets/models/.gitkeep
 experiments/screenshots/*.png

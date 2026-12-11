@@ -1,0 +1,4 @@
+scenario,frames,live_prob_frames,live_prob_mean,live_prob_min,live_prob_max,verdict,matched_frames,similarity_frames,similarity_mean,similarity_min,similarity_max,detection_ms_mean,detection_ms_p95,heavy_ms_mean,fps_mean
+live-face,14,14,0.999,0.98,1.0,real,0,0,,,,169.0,205.0,32.9,5.0
+print-photo,10,10,0.01,0.0,0.1,attack,0,0,,,,142.6,194.0,9.5,5.4
+screen-replay,10,10,0.0,0.0,0.0,attack,0,0,,,,147.8,180.0,9.4,4.6
