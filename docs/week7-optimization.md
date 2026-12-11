@@ -57,12 +57,30 @@ adb shell am start -n com.swu.os.facelite/.MainActivity `
 
 统计脚本在无数据时直接失败，不会生成虚构结果。
 
+## 真机功能回归
+
+2026-12-11 在 vivo V2055A（Android 12/API 31）上安装 0.7.0（versionCode 3）完成以下功能回归：
+
+| 场景 | 结果 |
+|---|---|
+| 单进程 + BOUNDED_QUEUE | 主进程 PID 17536；检测、活体、识别和状态页正常；在途限制触发客户端背压提示 |
+| 单进程 + LATEST_ONLY | 在途限制 1；覆盖帧 3457；等待帧存在，最老等待 49 ms |
+| 双进程 + BOUNDED_QUEUE | 主进程 PID 17536，`:inference` PID 5100；服务连接正常；IPC P50/P95 为 4/8 ms |
+| 横竖屏重建 | 连续往返旋转后主/推理 PID 不变；无 `FATAL EXCEPTION`、`SIGABRT` 或 destroyed mutex |
+| 前后台切换 | 两进程均存活；返回为 HOT 启动，PID 不变，错误日志为空 |
+| 交互入口 | 暂停/恢复识别、注册对话框、模板删除列表和状态页动态字段均正常 |
+
+真机回归同时发现并修复了 XML 膨胀缺少 `DetectionOverlayView(Context, AttributeSet)` 构造函数的问题。相关截图保存在本机 `experiments/screenshots/w7-*.png`，人脸截图按项目规则不进入 Git。
+
+静态检查使用 SDK `lint.bat` 对 Gradle 生成的 Lint 模型执行。由于 SDK Lint 9.0.0 缺少 Groovy 且无法正确解析当前 AGP 依赖，排除 `GradleDetector` 和 `Instantiatable` 两个工具误报组后，结果为 `No issues found`，退出码 0。完整 Gradle `:app:lintDebug` 仍受 Maven 依赖下载阻塞。
+
 ## 未执行
 
 - 没有生成 FP16 ONNX。
-- 没有安装或启动 0.7.0。
 - 没有运行优化前后实验。
 - 没有准确率、延迟、CPU、内存、功耗或 UI 卡顿数据。
+- 非 Root 真机不允许从 ADB shell 注入 `SIGKILL`，本轮未重测推理进程异常重连。
+- `ADAPTIVE` 阈值和效果尚未验证。
 
 ## 构建检查
 

@@ -66,14 +66,14 @@
 
 > 冲突合并说明：本周次状态以 `zzl` 分支的真机实测结果和基线 CSV 为准；`master` 分支的两人分工、PR 规则、第 3-4 周真机验证和 E017 错误记录均已保留。`master` 中“代码已实现但未验证”的旧状态已被本次实测结果替代。
 | 7 | 模型侧优化 | [x] | 已实现 EdgeFace FP32/FP16 变体、转换参数、运行配置和模型大小遥测；Debug 编译通过 | 尚未生成 FP16 文件，未做精度或延迟验证 |
-| 7 | 系统侧优化 | [x] | 已实现 BOUNDED_QUEUE、LATEST_ONLY、ADAPTIVE 和覆盖帧统计 | 尚未做真机背压对照 |
+| 7 | 系统侧优化 | [x] | 已实现 BOUNDED_QUEUE、LATEST_ONLY、ADAPTIVE 和覆盖帧统计；真机验证 BOUNDED_QUEUE、LATEST_ONLY 和双进程运行 | ADAPTIVE 和受控重复对照尚未执行 |
 | 7 | 优化前后重复测试及误差分析 | [ ] | 未开始 | 生成优化前后 CSV、统计表和问题分析 |
 | 7 | 创新模块：自适应帧新鲜度控制 | [x] | 根据近期端到端延迟自动切换限流/最新帧合并，并在状态页显示 | 尚未验证阈值和效果 |
-| 8 | 最终 APK、完整工程和 README | [ ] | 当前有第 4 周 Debug APK | 最终版本构建、真机安装和文档复核 |
+| 8 | 最终 APK、完整工程和 README | [ ] | 0.7.0 Debug APK 已在 vivo V2055A 安装并完成启动、单/双进程、旋转和前后台回归 | 最终 Release 版本、完整复测和文档复核 |
 | 8 | Word 实验报告 | [ ] | 未开始 | 按本计划结构整理已有证据，不补造数据 |
 | 8 | PPT、分工贡献和现场演示 | [ ] | 未开始 | 15-20 页 PPT、8-10 分钟汇报和现场操作 |
-| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已记录 E017、E021 等路径截断和误用 Bash 的复现、重试与预防规则 | 无 |
-| 维护 | 保留功能的代码结构简化 | [x] | 统一模型加载、张量预处理和 Pipeline 结果构造；主界面改为静态 XML；统一推理配置比较；`3074ca0` 后单元测试与 Debug 编译通过 | 尚未做整轮真机功能回归；本轮 Lint 在分析阶段停滞并已中止 |
+| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已记录路径截断和误用 Bash 的复现、重试与预防规则 | 无 |
+| 维护 | 保留功能的代码结构简化 | [x] | 统一模型加载、张量预处理和 Pipeline 结果构造；主界面改为静态 XML；统一推理配置比较；补齐 XML View 构造函数；`a30a45f` 后单测、编译、Lint 和真机回归通过 | 受控优化性能和 FP16 精度仍未测量 |
 
 当前遗留小问题（不影响第 5–6 周验收）：
 
@@ -399,6 +399,7 @@ experiments/
 | 2026-12-11 | 实现第 7 周模型侧和系统侧优化代码及实验工具 | EdgeFace FP32/FP16 切换、最新帧合并、自适应背压、状态/CSV 指标、8 个实验配置、实验编排和统计脚本已实现；Debug 构建成功；提交 `0abe34a` | 未生成 FP16 模型，未运行优化前后实验，不声明任何性能或精度收益 | `docs/week7-optimization.md`、`docs/optimization-matrix.md`、`scripts/run_week7_matrix.ps1`、`scripts/summarize_week7.py`；`:app:assembleDebug` |
 | 2026-12-11 | 简化第 7 周代码结构 | 合并配置定义到 `RuntimeSettings.kt`，将最新帧槽内联到背压客户端，使用统一配置匹配逻辑；删除 2 个辅助文件，功能和外部接口不变 | 仍需后续真机验证优化效果 | 提交 `b22e1a9`；`:app:assembleDebug` 构建成功 |
 | 2026-12-11 | 保留功能简化整体工程代码 | 新增统一 `OnnxModelRunner` 和 `BitmapTensor`，消除三模型重复的 ORT 会话、张量读取与 Bitmap 预处理；主界面从 Kotlin 动态构建改为 XML 并保留四个按钮和 CameraX 配置；Pipeline 改用单一结果构造入口；推理服务改用统一配置比较；新增 E021 Shell 错误记录；代码提交 `3074ca0` | 未安装 0.7.0 做整轮真机功能回归；Lint 在 `lintAnalyzeDebug` 阶段长时间停滞并中止；未声明任何性能变化 | `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug --console=plain` 成功；`git diff --cached --check` 无错误；保存 SCRFD RGB、EdgeFace RGB、MiniFASNetV2 BGR 预处理与 2 个 ORT intra-op 线程参数 |
+| 2026-12-11 | 修复简化界面真机启动回归并完成静态/真机验证 | 真机发现 XML 膨胀缺少 `DetectionOverlayView(Context, AttributeSet)` 构造并修复；补齐字符串、主题、应用图标和关闭备份规则；Lint 从 3 errors/10 warnings 降至排除不可运行检测器后 `No issues found`；单进程、LATEST_ONLY、双进程、状态页、暂停/恢复、注册/删除入口、旋转和前后台恢复通过；代码提交 `a30a45f` | Gradle `:app:lintDebug` 仍受 Maven 下载问题阻塞，使用 SDK Lint 并排除 `GradleDetector` 与 `Instantiatable` 工具误报组；非 Root 设备无法注入 `SIGKILL` 重测服务重连；FP16 文件和受控性能矩阵仍未完成 | `testDebugUnitTest`、`assembleDebug` 成功；`lint.bat` 输出 `No issues found`、退出码 0；0.7.0 版本号 3；单进程 PID 17536；双进程主/推理 PID 17536/5100；双进程 IPC P50/P95 4/8 ms；多次旋转和前后台切换 PID 不变且无 `FATAL EXCEPTION`；证据见 `experiments/screenshots/w7-*.png` |
 
 ## 十四、后续更新规则
 

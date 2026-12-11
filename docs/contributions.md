@@ -18,7 +18,7 @@
 
 | 成员 | 负责模块 | 主要文件 | 代表性 commit |
 |---|---|---|---|
-| nanmengyu1 | 项目整体设计与集成；CameraX、检测、识别、活体、双进程 IPC、线程池、Semaphore、状态页、遥测、文档、测试组织，第 7 周模型和背压优化框架，以及统一模型基础设施与界面代码简化 | `app/src/main/java/com/swu/os/facelite/`、`app/src/main/res/layout/`、`docs/`、`scripts/`、`experiments/` | `3bafc67`、`003a499`、`3317b7a`、`fee7d0d`、`81e59bb`、`55b2416`、`98e3898`、`98a996a`、`8ee6453`、`145ddce`、`4a43885`、`11f2ef6`、`0abe34a`、`b22e1a9`、`3074ca0` |
+| nanmengyu1 | 项目整体设计与集成；CameraX、检测、识别、活体、双进程 IPC、线程池、Semaphore、状态页、遥测、文档、测试组织，第 7 周模型和背压优化框架，统一模型基础设施、界面代码简化、静态检查和真机回归 | `app/src/main/java/com/swu/os/facelite/`、`app/src/main/res/`、`docs/`、`scripts/`、`experiments/` | `3bafc67`、`003a499`、`3317b7a`、`fee7d0d`、`81e59bb`、`55b2416`、`98e3898`、`98a996a`、`8ee6453`、`145ddce`、`4a43885`、`11f2ef6`、`0abe34a`、`b22e1a9`、`3074ca0`、`a30a45f` |
 | Li-chenjunxu | 第 3-4 周真机识别与活体验收；设备界面自动化、状态 OCR、测试 CSV 和设备截图整理 | `docs/week3-week4-verification.md`、`tools/device/`、`experiments/week3-recognition-samples.csv`、`experiments/week4-liveness-summary.csv`、`experiments/screenshots/` | `a118d31` |
 | zzl0407 | 第 5-6 周真机双进程和异常重连验证；线程/队列配置；基线采集、汇总脚本和基线报告 | `app/src/main/java/com/swu/os/facelite/liveness/LivenessDetector.kt`、`docs/week6-baseline-report.md`、`experiments/baseline/`、`experiments/logs/ipc.log`、`tools/make_summary.py`、`tools/summary.py` | `c2b4896`、`ff2fbf3`、`1fafb0f` |
 
@@ -75,6 +75,7 @@ ff2fbf3 docs: mark week 5-6 screenshot evidence complete
 0abe34a feat: add week 7 optimization profiles and tools
 b22e1a9 refactor: simplify week 7 policy configuration
 3074ca0 refactor: share model and layout infrastructure
+a30a45f fix: make simplified interface device-safe
 ```
 
 后续每次创建或更新 PR，都必须同步更新本文件，写明本次贡献成员、负责模块、文件、源 commit 和验证证据。

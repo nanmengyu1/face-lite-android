@@ -439,3 +439,46 @@ $items | Format-List
 
 - 调用前再次核对 `shell` 字段以 `\dependencies\native\powershell\pwsh.exe` 结尾。
 - 不根据误 Shell 命令的输出判断任何代码或仓库状态。
+
+### E022 本轮多次写入无效 PowerShell 路径
+
+**现象**
+
+- 2026-12-11 的 Lint、真机和文档命令中，多次把 `shell` 字段末尾误写成 `@...` 或其他无效后缀。
+- 命令落入 `cmd`，出现 `Select-String`、`Get-ChildItem` 或 `Start-Sleep` 不存在等错误。
+- 所有失败命令均未执行项目文件修改；涉及设备时只完成了命令拆分前的部分点击。
+
+**原因**
+
+- 手工重复输入完整 `pwsh.exe` 路径时多次发生截断或替换，重复触发 E015、E017 和 E021。
+
+**正确做法**
+
+- 把完整路径作为固定字符串整段复制，不在末尾手工追加字符。
+- 每次设备、Lint 和文档命令执行前核对路径。
+
+**预防检查**
+
+- `shell` 必须严格等于 `C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1119-907-0_26.1119.907.0_x64__3k8sg7r9htsxt\dependencies\native\powershell\pwsh.exe`。
+- 出现 `cmd` 风格错误时立即停止，不根据输出判断设备或文件状态。
+
+### E023 真机安装命令误用 Bash
+
+**现象**
+
+- 2026-12-11 首次执行 0.7.0 `adb install -r` 时把 `shell` 设为 Bash。
+- 输出 WSL 未安装错误并返回退出码 1，安装没有执行。
+
+**原因**
+
+- 调用参数选择错误，重复了 E001 和 E013。
+
+**正确做法**
+
+- ADB 安装、启动、截图和日志命令全部使用完整 PowerShell 路径。
+- WSL 错误出现后立即重跑，不把安装失败归因于 APK 或设备。
+
+**预防检查**
+
+- 每次 ADB 命令前确认 `shell` 为完整 PowerShell 路径。
+- 安装结果以 `adb install` 的 `Success` 和退出码 0 为准。
