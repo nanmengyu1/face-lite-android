@@ -39,7 +39,7 @@ flush_period_ms: 1000
 "@
 
 Set-Content -LiteralPath $localConfig -Value $config -Encoding utf8
-adb push $localConfig /data/misc/perfetto-configs/facelite-perfetto.txt
+adb push $localConfig /data/local/tmp/facelite-perfetto.txt
 if ($LASTEXITCODE -ne 0) {
     throw "Perfetto config push failed with exit code $LASTEXITCODE"
 }
@@ -47,7 +47,7 @@ if ($LASTEXITCODE -ne 0) {
 $remoteTrace = "/data/misc/perfetto-traces/facelite-$(Get-Date -Format 'yyyyMMdd-HHmmss').perfetto-trace"
 adb shell perfetto `
     --txt `
-    -c /data/misc/perfetto-configs/facelite-perfetto.txt `
+    -c /data/local/tmp/facelite-perfetto.txt `
     -o $remoteTrace
 if ($LASTEXITCODE -ne 0) {
     throw "Perfetto capture failed with exit code $LASTEXITCODE"
