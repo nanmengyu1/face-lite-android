@@ -147,7 +147,13 @@ class MainActivity : ComponentActivity() {
         registerButton.setOnClickListener { showRegistrationDialog() }
         recognizeButton.setOnClickListener {
             recognitionEnabled = !recognitionEnabled
-            recognizeButton.text = if (recognitionEnabled) "暂停识别" else "开始识别"
+            recognizeButton.setText(
+                if (recognitionEnabled) {
+                    R.string.action_pause_recognition
+                } else {
+                    R.string.action_start_recognition
+                },
+            )
             if (!recognitionEnabled) {
                 lastIdentityLabel = "身份：识别已暂停"
                 renderStatus(lastFaceCount)

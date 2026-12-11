@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000">
+    tools:ignore="MergeRootFrame">
 
     <androidx.camera.view.PreviewView
         android:id="@+id/previewView"
@@ -27,7 +28,7 @@
         android:paddingTop="10dp"
         android:paddingEnd="14dp"
         android:paddingBottom="10dp"
-        android:text="正在初始化推理模式…"
+        android:text="@string/status_initializing"
         android:textColor="#FFFFFFFF"
         android:textSize="12.5sp" />
 
@@ -43,7 +44,7 @@
         android:paddingTop="8dp"
         android:paddingEnd="12dp"
         android:paddingBottom="8dp"
-        android:text="检测 → 活体 → 身份识别"
+        android:text="@string/pipeline_hint"
         android:textColor="#FFFFFFFF"
         android:textSize="13sp" />
 
@@ -58,7 +59,8 @@
         android:paddingStart="6dp"
         android:paddingTop="8dp"
         android:paddingEnd="6dp"
-        android:paddingBottom="12dp">
+        android:paddingBottom="12dp"
+        tools:ignore="ButtonStyle">
 
         <Button
             android:id="@+id/registerButton"
@@ -67,7 +69,7 @@
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
-            android:text="注册"
+            android:text="@string/action_register"
             android:textAllCaps="false"
             android:textSize="12.5sp" />
 
@@ -78,7 +80,7 @@
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
-            android:text="暂停识别"
+            android:text="@string/action_pause_recognition"
             android:textAllCaps="false"
             android:textSize="12.5sp" />
 
@@ -89,7 +91,7 @@
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
-            android:text="删除"
+            android:text="@string/action_delete"
             android:textAllCaps="false"
             android:textSize="12.5sp" />
 
@@ -100,7 +102,7 @@
             android:layout_marginStart="3dp"
             android:layout_marginEnd="3dp"
             android:layout_weight="1"
-            android:text="状态"
+            android:text="@string/action_status"
             android:textAllCaps="false"
             android:textSize="12.5sp" />
     </LinearLayout>

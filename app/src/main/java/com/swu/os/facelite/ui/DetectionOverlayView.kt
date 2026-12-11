@@ -5,11 +5,16 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
+import android.util.AttributeSet
 import android.view.View
 import com.swu.os.facelite.detection.FaceDetection
 import kotlin.math.max
 
-class DetectionOverlayView(context: Context) : View(context) {
+class DetectionOverlayView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0,
+) : View(context, attrs, defStyleAttr) {
     private var imageWidth = 0
     private var imageHeight = 0
     private var faces: List<FaceDetection> = emptyList()
