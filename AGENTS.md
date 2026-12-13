@@ -584,3 +584,24 @@ $items | Format-List
 
 - 任何出现 `bad revision`、分号路径或 `cmd` 风格输出的命令都立即终止。
 - 提交前必须看到预期文件列表和 `git diff --cached --check` 成功。
+
+### E028 PowerShell 将 PR 正文误解析为参数
+
+**现象**
+
+- 2026-12-13 追加 PR 描述时，包含 `-` 开头的 Markdown 列表被 PowerShell 拆成独立参数。
+- `gh pr edit` 报错 `unknown shorthand flag`，PR 没有被修改。
+
+**原因**
+
+- 多行字符串直接作为位置参数传递，未通过标准输入或显式引号保护。
+
+**正确做法**
+
+- 多行 Markdown 正文通过 `--body-file -` 标准输入传递。
+- 执行后检查 `gh pr view`，确认正文和 head commit 已更新。
+
+**预防检查**
+
+- 含 Markdown 列表、反引号、括号或空格的 PR 正文不得作为裸位置参数传递。
+- 优先使用 PowerShell 变量加管道输入，避免参数拆分。
