@@ -75,6 +75,18 @@ adb shell am start -n com.swu.os.facelite/.MainActivity `
 
 静态检查使用 SDK `lint.bat` 对 Gradle 生成的 Lint 模型执行。由于 SDK Lint 9.0.0 缺少 Groovy 且无法正确解析当前 AGP 依赖，排除 `GradleDetector` 和 `Instantiatable` 两个工具误报组后，结果为 `No issues found`，退出码 0。完整 Gradle `:app:lintDebug` 仍受 Maven 依赖下载阻塞。
 
+## 蓝色界面重设计
+
+2026-12-13 对相机主界面进行蓝色主题重设计，保留原有四个操作入口和全部推理功能：
+
+- 顶部新增 FaceLite 品牌区、`LOCAL AI` 徽标和蓝色渐变状态卡。
+- 底部操作区改为圆角深色玻璃面板，按钮增加注册、扫描、删除和设置矢量图标。
+- 注册按钮使用蓝色主渐变，识别按钮暂停时切换为蓝色高亮，删除按钮保留低饱和红色警示。
+- 流程提示改为胶囊样式，检测框与五点改为蓝色/青色，保持画面视觉统一。
+- 状态文字继续低频刷新，避免重新引入高频闪动。
+
+`testDebugUnitTest`、`assembleDebug` 和 SDK Lint 均通过。提交时 Android 设备已断开且本机没有可用 AVD，因此新版界面的真机截图和触控视觉复核尚未完成。
+
 ## 未执行
 
 - 没有生成 FP16 ONNX。

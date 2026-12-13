@@ -73,7 +73,7 @@
 | 8 | Word 实验报告 | [ ] | 未开始 | 按本计划结构整理已有证据，不补造数据 |
 | 8 | PPT、分工贡献和现场演示 | [ ] | 未开始 | 15-20 页 PPT、8-10 分钟汇报和现场操作 |
 | 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已新增 E024 和每次命令调用前强制执行的前置检查，要求重新阅读完整 `pwsh.exe` 路径 | 无 |
-| 维护 | 保留功能的代码结构简化 | [x] | 统一模型加载、张量预处理和 Pipeline 结果构造；主界面改为静态 XML；统一推理配置比较；补齐 XML View 构造函数；移除高频黑底文字并完成低频稳定刷新；`09b3af5` 后单测、编译、Lint 和真机显示验证通过 | 受控优化性能和 FP16 精度仍未测量 |
+| 维护 | 保留功能的结构简化与界面重设计 | [x] | 统一模型加载、张量预处理和 Pipeline 结果构造；主界面改为 XML；完成蓝色玻璃拟态界面、品牌区、状态卡、图标操作面板和蓝色检测覆盖层；`ed4b581` 后单测、编译和 Lint 通过 | 新版界面的真机视觉复核因设备未连接尚未执行；受控优化性能和 FP16 精度仍未测量 |
 
 当前遗留小问题（不影响第 5–6 周验收）：
 
@@ -403,6 +403,7 @@ experiments/
 | 2026-12-11 | 修复黑底状态框高频刷新和文字难以辨认 | 顶部状态改为无底色带阴影文字并按 1 秒刷新；推理错误提示限频为 5 秒一次且保留 2 秒；检测置信度和底部流程提示移除黑底，改用带阴影文字；检测框和五点仍实时更新；提交 `09b3af5` | 尚未做长时间观看舒适度和 UI 帧耗时统计 | `testDebugUnitTest`、`assembleDebug`、SDK Lint `No issues found`；0.7.0 真机冷启动成功；间隔截图 `w7-clean-ui-1.png`、`w7-clean-ui-2.png`；日志无 `FATAL EXCEPTION` |
 | 2026-12-12 | 新建分支并创建第 7 周 Draft PR | 从最新 `origin/master` 创建 `codex/week7-optimization-and-stability`；推送 10 个提交；创建 PR #4，目标 `master`，包含分工、验证、风险和未完成事项；GitHub 显示 draft、OPEN、MERGEABLE | FP16、受控优化实验和 `ADAPTIVE` 验证仍未完成；完整 Gradle `:app:lintDebug` 仍受 Maven 下载问题影响 | PR #4：https://github.com/nanmengyu1/face-lite-android/pull/4；`gh pr view 4` 返回 `baseRefName=master`、`isDraft=true`、`mergeable=MERGEABLE`；分支已推送并设置 upstream |
 | 2026-12-12 | 登记 PR #4 并记录命令执行错误 | PR 分支、目标、贡献成员、源 commit、验证证据和 Draft/MERGEABLE 状态已写入分工文档；新增 E025 和 E026，记录 PR 查询及登记提交时的 Shell 路径错误 | 未涉及功能代码；错误命令未提交或推送错误内容 | 文档提交 `02b00d8`；`git push` 成功更新 `origin/codex/week7-optimization-and-stability`；E026 使用完整 PowerShell 路径复测成功 |
+| 2026-12-13 | 重新设计蓝色相机界面和操作面板 | 新增 FaceLite 品牌区、`LOCAL AI` 徽标、蓝色渐变状态卡、圆角底部控制面板、四个矢量图标按钮和胶囊流程提示；主操作使用蓝色渐变，识别暂停态使用蓝色高亮，删除保留低饱和红色；检测框和关键点改为蓝色/青色；新增 E027 并提交 `ed4b581` | 当前 `adb devices -l` 无设备且本机无可用 AVD，新版界面真机截图和触控视觉复核未执行 | `testDebugUnitTest`、`assembleDebug` 成功；SDK Lint `No issues found`、退出码 0；代码提交 `ed4b581` |
 
 ## 十四、后续更新规则
 

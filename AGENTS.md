@@ -563,3 +563,24 @@ $items | Format-List
 
 - 使用 `cmd` 风格报错和分号路径错误作为立即停止信号。
 - 提交前检查 `git diff --cached`，推送后检查提交 hash 和远端 upstream。
+
+### E027 蓝色界面提交时再次写错 PowerShell 路径
+
+**现象**
+
+- 2026-12-13 提交蓝色界面改造时，`shell` 路径被替换成无效内容，`git add` 命令被错误拆分。
+- Git 报错 `fatal: bad revision 'git'`，没有暂存或提交任何文件。
+
+**原因**
+
+- 再次未在命令调用前重新阅读并复制固定 PowerShell 路径。
+
+**正确做法**
+
+- UI、构建、Git 和 PR 命令同样适用强制前置检查。
+- 提交失败后先用完整路径核对 `git status`，再重新暂存和提交。
+
+**预防检查**
+
+- 任何出现 `bad revision`、分号路径或 `cmd` 风格输出的命令都立即终止。
+- 提交前必须看到预期文件列表和 `git diff --cached --check` 成功。
