@@ -157,6 +157,7 @@ class MainActivity : ComponentActivity() {
                     R.string.action_start_recognition
                 },
             )
+            recognizeButton.isSelected = !recognitionEnabled
             if (!recognitionEnabled) {
                 lastIdentityLabel = "身份：识别已暂停"
                 renderStatus(lastFaceCount)

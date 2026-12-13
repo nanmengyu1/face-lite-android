@@ -15,93 +15,213 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <TextView
-        android:id="@+id/statusView"
+    <LinearLayout
+        android:id="@+id/topPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="18dp"
         android:layout_marginTop="18dp"
-        android:layout_marginEnd="12dp"
-        android:shadowColor="#E6000000"
-        android:shadowDx="0"
-        android:shadowDy="2"
-        android:shadowRadius="6"
-        android:text="@string/status_initializing"
-        android:textColor="#FFFFFFFF"
-        android:textSize="13sp" />
+        android:layout_marginEnd="18dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:letterSpacing="0.02"
+                    android:shadowColor="#E6000000"
+                    android:shadowDx="0"
+                    android:shadowDy="2"
+                    android:shadowRadius="6"
+                    android:text="@string/app_name"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="24sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:fontFamily="sans-serif"
+                    android:shadowColor="#CC000000"
+                    android:shadowDx="0"
+                    android:shadowDy="1"
+                    android:shadowRadius="4"
+                    android:text="@string/brand_tagline"
+                    android:textColor="#D9D7E3EA"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:background="@drawable/bg_live_badge"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:letterSpacing="0.08"
+                android:paddingStart="13dp"
+                android:paddingEnd="13dp"
+                android:text="@string/live_badge"
+                android:textColor="#FF93C5FD"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/statusView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_status_card"
+            android:elevation="8dp"
+            android:fontFamily="sans-serif"
+            android:includeFontPadding="false"
+            android:lineSpacingExtra="4dp"
+            android:paddingStart="15dp"
+            android:paddingTop="13dp"
+            android:paddingEnd="15dp"
+            android:paddingBottom="13dp"
+            android:text="@string/status_initializing"
+            android:textColor="#FFF2F7FA"
+            android:textSize="13sp" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/hintView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="82dp"
+        android:layout_marginBottom="116dp"
+        android:background="@drawable/bg_hint_pill"
+        android:elevation="6dp"
+        android:fontFamily="sans-serif-medium"
         android:gravity="center"
-        android:shadowColor="#E6000000"
-        android:shadowDx="0"
-        android:shadowDy="2"
-        android:shadowRadius="5"
+        android:includeFontPadding="false"
+        android:paddingStart="18dp"
+        android:paddingTop="9dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="9dp"
         android:text="@string/pipeline_hint"
-        android:textColor="#FFFFFFFF"
-        android:textSize="13sp" />
+        android:textColor="#FFEAF7F5"
+        android:textSize="12sp" />
 
     <LinearLayout
         android:id="@+id/controls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="#E1080D12"
+        android:background="@drawable/bg_control_panel"
+        android:clipToOutline="true"
+        android:elevation="18dp"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingStart="6dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="6dp"
-        android:paddingBottom="12dp"
+        android:paddingStart="10dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="16dp"
         tools:ignore="ButtonStyle">
 
         <Button
             android:id="@+id/registerButton"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="3dp"
-            android:layout_marginEnd="3dp"
+            android:layout_height="76dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_action_primary"
+            android:drawableTop="@drawable/ic_person_add"
+            android:drawablePadding="5dp"
+            android:drawableTint="#FFFFFFFF"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:minHeight="0dp"
+            android:minWidth="0dp"
+            android:padding="8dp"
+            android:stateListAnimator="@null"
             android:text="@string/action_register"
             android:textAllCaps="false"
-            android:textSize="12.5sp" />
+            android:textColor="#FFFFFFFF"
+            android:textSize="12sp" />
 
         <Button
             android:id="@+id/recognizeButton"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="3dp"
-            android:layout_marginEnd="3dp"
+            android:layout_height="76dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_action_toggle"
+            android:drawableTop="@drawable/ic_face_scan"
+            android:drawablePadding="5dp"
+            android:drawableTint="#FFFFFFFF"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:minHeight="0dp"
+            android:minWidth="0dp"
+            android:padding="8dp"
+            android:stateListAnimator="@null"
             android:text="@string/action_pause_recognition"
             android:textAllCaps="false"
-            android:textSize="12.5sp" />
+            android:textColor="#FFFFFFFF"
+            android:textSize="12sp" />
 
         <Button
             android:id="@+id/deleteButton"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="3dp"
-            android:layout_marginEnd="3dp"
+            android:layout_height="76dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_action_danger"
+            android:drawableTop="@drawable/ic_delete"
+            android:drawablePadding="5dp"
+            android:drawableTint="#FFFFB4B4"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:minHeight="0dp"
+            android:minWidth="0dp"
+            android:padding="8dp"
+            android:stateListAnimator="@null"
             android:text="@string/action_delete"
             android:textAllCaps="false"
-            android:textSize="12.5sp" />
+            android:textColor="#FFFFB4B4"
+            android:textSize="12sp" />
 
         <Button
             android:id="@+id/statusButton"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="3dp"
-            android:layout_marginEnd="3dp"
+            android:layout_height="76dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="4dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_action_secondary"
+            android:drawableTop="@drawable/ic_tune"
+            android:drawablePadding="5dp"
+            android:drawableTint="#FFD7E3EA"
+            android:fontFamily="sans-serif-medium"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:minHeight="0dp"
+            android:minWidth="0dp"
+            android:padding="8dp"
+            android:stateListAnimator="@null"
             android:text="@string/action_status"
             android:textAllCaps="false"
-            android:textSize="12.5sp" />
+            android:textColor="#FFE7EEF2"
+            android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>

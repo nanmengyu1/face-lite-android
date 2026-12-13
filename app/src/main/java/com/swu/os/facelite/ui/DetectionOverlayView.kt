@@ -20,16 +20,16 @@ class DetectionOverlayView @JvmOverloads constructor(
     private var faces: List<FaceDetection> = emptyList()
 
     private val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(70, 230, 145)
+        color = Color.rgb(96, 165, 250)
         style = Paint.Style.STROKE
         strokeWidth = dp(2.5f)
     }
     private val pointPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(255, 196, 61)
+        color = Color.rgb(56, 189, 248)
         style = Paint.Style.FILL
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.rgb(70, 230, 145)
+        color = Color.rgb(96, 165, 250)
         textSize = dp(15f)
         typeface = android.graphics.Typeface.DEFAULT_BOLD
         setShadowLayer(dp(5f), 0f, dp(2f), Color.BLACK)
