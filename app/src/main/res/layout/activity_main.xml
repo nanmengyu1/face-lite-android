@@ -15,87 +15,24 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <LinearLayout
-        android:id="@+id/topPanel"
+    <TextView
+        android:id="@+id/statusView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:layout_marginStart="18dp"
-        android:layout_marginTop="18dp"
-        android:layout_marginEnd="18dp"
-        android:orientation="vertical">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-medium"
-                    android:letterSpacing="0.02"
-                    android:shadowColor="#E6000000"
-                    android:shadowDx="0"
-                    android:shadowDy="2"
-                    android:shadowRadius="6"
-                    android:text="@string/app_name"
-                    android:textColor="#FFFFFFFF"
-                    android:textSize="24sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="1dp"
-                    android:fontFamily="sans-serif"
-                    android:shadowColor="#CC000000"
-                    android:shadowDx="0"
-                    android:shadowDy="1"
-                    android:shadowRadius="4"
-                    android:text="@string/brand_tagline"
-                    android:textColor="#D9D7E3EA"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="32dp"
-                android:background="@drawable/bg_live_badge"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:letterSpacing="0.08"
-                android:paddingStart="13dp"
-                android:paddingEnd="13dp"
-                android:text="@string/live_badge"
-                android:textColor="#FF93C5FD"
-                android:textSize="11sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/statusView"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_status_card"
-            android:elevation="8dp"
-            android:fontFamily="sans-serif"
-            android:includeFontPadding="false"
-            android:lineSpacingExtra="4dp"
-            android:paddingStart="15dp"
-            android:paddingTop="13dp"
-            android:paddingEnd="15dp"
-            android:paddingBottom="13dp"
-            android:text="@string/status_initializing"
-            android:textColor="#FFF2F7FA"
-            android:textSize="13sp" />
-    </LinearLayout>
+        android:layout_marginStart="20dp"
+        android:layout_marginTop="26dp"
+        android:layout_marginEnd="20dp"
+        android:fontFamily="sans-serif-medium"
+        android:includeFontPadding="false"
+        android:lineSpacingExtra="5dp"
+        android:shadowColor="#D900173A"
+        android:shadowDx="0"
+        android:shadowDy="2"
+        android:shadowRadius="7"
+        android:text="@string/status_initializing"
+        android:textColor="#FFFFFFFF"
+        android:textSize="14sp" />
 
     <TextView
         android:id="@+id/hintView"
@@ -113,7 +50,7 @@
         android:paddingEnd="18dp"
         android:paddingBottom="9dp"
         android:text="@string/pipeline_hint"
-        android:textColor="#FFEAF7F5"
+        android:textColor="#FF244B78"
         android:textSize="12sp" />
 
     <LinearLayout
@@ -165,7 +102,7 @@
             android:background="@drawable/bg_action_toggle"
             android:drawableTop="@drawable/ic_face_scan"
             android:drawablePadding="5dp"
-            android:drawableTint="#FFFFFFFF"
+            android:drawableTint="@color/action_toggle_foreground"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:includeFontPadding="false"
@@ -175,7 +112,7 @@
             android:stateListAnimator="@null"
             android:text="@string/action_pause_recognition"
             android:textAllCaps="false"
-            android:textColor="#FFFFFFFF"
+            android:textColor="@color/action_toggle_foreground"
             android:textSize="12sp" />
 
         <Button
@@ -188,7 +125,7 @@
             android:background="@drawable/bg_action_danger"
             android:drawableTop="@drawable/ic_delete"
             android:drawablePadding="5dp"
-            android:drawableTint="#FFFFB4B4"
+            android:drawableTint="#FFB42318"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:includeFontPadding="false"
@@ -198,7 +135,7 @@
             android:stateListAnimator="@null"
             android:text="@string/action_delete"
             android:textAllCaps="false"
-            android:textColor="#FFFFB4B4"
+            android:textColor="#FFB42318"
             android:textSize="12sp" />
 
         <Button
@@ -211,7 +148,7 @@
             android:background="@drawable/bg_action_secondary"
             android:drawableTop="@drawable/ic_tune"
             android:drawablePadding="5dp"
-            android:drawableTint="#FFD7E3EA"
+            android:drawableTint="#FF1D4ED8"
             android:fontFamily="sans-serif-medium"
             android:gravity="center"
             android:includeFontPadding="false"
@@ -221,7 +158,7 @@
             android:stateListAnimator="@null"
             android:text="@string/action_status"
             android:textAllCaps="false"
-            android:textColor="#FFE7EEF2"
+            android:textColor="#FF1D4ED8"
             android:textSize="12sp" />
     </LinearLayout>
 </FrameLayout>

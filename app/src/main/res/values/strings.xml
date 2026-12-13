@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FaceLite</string>
-    <string name="brand_tagline">本地离线人脸识别</string>
-    <string name="live_badge">LOCAL AI</string>
     <string name="status_initializing">正在初始化推理模式…</string>
     <string name="pipeline_hint">检测 · 活体 · 身份识别</string>
     <string name="action_register">注册</string>

@@ -2,6 +2,7 @@ package com.swu.os.facelite
 
 import android.Manifest
 import android.app.AlertDialog
+import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -114,8 +115,8 @@ class MainActivity : ComponentActivity() {
         settings = loadIntentSettings(intent)
         RuntimeSettingsStore.save(this, settings)
         telemetryWriter = TelemetryCsvWriter(this)
-        window.statusBarColor = Color.BLACK
-        window.navigationBarColor = Color.BLACK
+        window.statusBarColor = Color.rgb(7, 19, 35)
+        window.navigationBarColor = Color.rgb(7, 19, 35)
         setContentView(R.layout.activity_main)
         bindInterface()
         initializeInferenceClient()
@@ -465,8 +466,11 @@ class MainActivity : ComponentActivity() {
         val input = EditText(this).apply {
             hint = "姓名或身份标签"
             setSingleLine()
+            setTextColor(Color.rgb(24, 51, 84))
+            setHintTextColor(Color.rgb(100, 122, 146))
+            backgroundTintList = ColorStateList.valueOf(Color.rgb(37, 99, 235))
         }
-        val dialog = AlertDialog.Builder(this)
+        val dialog = createDialogBuilder()
             .setTitle("注册人脸")
             .setView(input)
             .setNegativeButton("取消", null)
@@ -498,7 +502,7 @@ class MainActivity : ComponentActivity() {
                     toastOnUi("还没有已注册的人脸模板，或推理服务尚未连接")
                     return@runOnUiThread
                 }
-                AlertDialog.Builder(this)
+                createDialogBuilder()
                     .setTitle("删除人脸模板")
                     .setItems(names.toTypedArray()) { _, index ->
                         val name = names[index]
@@ -528,6 +532,7 @@ class MainActivity : ComponentActivity() {
         val content = TextView(this).apply {
             setPadding(dp(18), dp(12), dp(18), dp(8))
             textSize = 13f
+            setTextColor(Color.rgb(24, 51, 84))
             setTextIsSelectable(true)
             text = "正在读取状态…"
         }
@@ -548,7 +553,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        dialog = AlertDialog.Builder(this)
+        dialog = createDialogBuilder()
             .setTitle("系统运行状态")
             .setView(content)
             .setNeutralButton("运行配置") { _, _ ->
@@ -574,7 +579,7 @@ class MainActivity : ComponentActivity() {
             mode == settings.mode && profile.matches(settings)
         }.coerceAtLeast(0)
 
-        AlertDialog.Builder(this)
+        createDialogBuilder()
             .setTitle("运行配置")
             .setSingleChoiceItems(labels, selected) { _, index ->
                 selected = index
@@ -619,6 +624,9 @@ class MainActivity : ComponentActivity() {
         RuntimeMode.SINGLE_PROCESS -> "单进程"
         RuntimeMode.DUAL_PROCESS -> "双进程"
     }
+
+    private fun createDialogBuilder(): AlertDialog.Builder =
+        AlertDialog.Builder(this, R.style.Theme_FaceLite_Dialog)
 
     private fun showStatus(message: String) {
         if (destroyed) return

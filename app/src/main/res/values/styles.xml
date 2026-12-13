@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.FaceLite" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:windowBackground">#FF071323</item>
+    </style>
+
+    <style name="Theme.FaceLite.Dialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_dialog_surface</item>
+        <item name="android:colorAccent">#FF60A5FA</item>
+        <item name="android:textColorPrimary">#FF183354</item>
+        <item name="android:textColorSecondary">#FF536B87</item>
+        <item name="android:textColorHint">#FF71869E</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowMinWidthMajor">88%</item>
+        <item name="android:windowMinWidthMinor">88%</item>
+        <item name="android:backgroundDimAmount">0.45</item>
     </style>
 </resources>
