@@ -72,6 +72,7 @@
 | 8 | 最终 APK、完整工程和 README | [ ] | 0.7.0 Debug APK 已在 vivo V2055A 安装并完成启动、单/双进程、旋转和前后台回归 | 最终 Release 版本、完整复测和文档复核 |
 | 8 | Word 实验报告 | [ ] | 未开始 | 按本计划结构整理已有证据，不补造数据 |
 | 8 | PPT、分工贡献和现场演示 | [ ] | 未开始 | 15-20 页 PPT、8-10 分钟汇报和现场操作 |
+| 附加 | 账号登录/注册与免登录 | [x] | 新增 `LoginActivity` 与 `AccountStore`；姓名/身份证号/手机号注册、登录校验、本机持久化与首次注册/登录后免登录；状态页可切换账号 | 账号信息仅存本机，未接入服务端账号体系；最终真机截图因设备断开未补 |
 | 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已持续记录 E024-E032 等路径错误，并强制执行每次命令调用前的前置检查 | 无 |
 | 维护 | 保留功能的结构简化与界面重设计 | [x] | 主界面改为无品牌蓝白界面；状态使用阴影文字；底部为浅蓝白图标面板；检测框改白色；注册/删除/运行配置弹窗使用浅色圆角和深蓝文字；`bc47478` 后单测、编译和 Lint 通过；用户已确认最终真机验证通过 | 受控优化性能和 FP16 精度仍未测量 |
 
@@ -407,6 +408,7 @@ experiments/
 | 2026-12-13 | 调整为蓝白主视觉并修复弹窗文字对比度 | 移除界面品牌区；状态改为纯阴影文字；底部控制台改为浅蓝白玻璃面板；识别框改为白色；注册、删除、状态和运行配置弹窗改为 Light Dialog 圆角主题；输入文字、提示和光标显式设为深蓝/蓝色；新增 E030；本地提交 `bc47478` | 按用户要求暂不推送、不更新 PR；最终输入框和全部弹窗截图因设备再次断开未完成 | `testDebugUnitTest`、`assembleDebug` 成功；SDK Lint `No issues found`；注册弹窗和主界面已在中间版本真机检查，最终输入框修复待复核 |
 | 2026-12-13 | 完成最终真机验证并同步 PR #4 | 用户确认真机验证通过；主界面、暂停态、注册、删除、状态和运行配置均验证；本地 `09609f2`、`bc47478`、`25342e9` 已通过 SSH 443 推送；远端分支由 `e7f3bca` 更新到 `25342e9`；新增 E031 | PR #4 仍为 Draft；完整 Gradle Lint、FP16 和受控性能实验仍未完成 | `git push ssh://git@ssh.github.com:443/...` 成功；`testDebugUnitTest`、`assembleDebug`、SDK Lint 通过；PR https://github.com/nanmengyu1/face-lite-android/pull/4 |
 | 2026-12-14 | 编写初学者项目详解并记录 Shell 错误 | 读取 README、总计划和核心源码，形成项目架构、三模型、进程线程、背压、实验和学习路线说明；新增 E032，记录只读源码命令误入 `cmd` 后使用完整路径重试成功 | 仅文档记录；未修改业务代码；完整 Gradle Lint、FP16 和受控实验仍未完成 | 完整 PowerShell 重跑成功读取 `FacePipeline.kt`、`RuntimeSettings.kt`、`FramePolicyInferenceClient.kt`、`InferenceRuntime.kt`、客户端、模型加载、模板存储和遥测源码 |
+| 2026-12-14 | 新增账号登录/注册并修复退出重进后相机冻结 | 启动先进入账号页，注册/登录校验姓名、身份证号、手机号并持久化；首次注册/登录后本机免登录，状态页可切换账号；修复旧 Activity `unbindAll()` 解绑新页面相机导致的预览冻结；用户真机确认注册后可直接登录、错误信息不会进入、正确信息正常登录 | 设备已断开，最终预览截图未补；账号数据仅存应用私有 SharedPreferences，未接入服务端 | `:app:assembleDebug`、`:app:testDebugUnitTest` 成功；0.7.0 安装后登录页、错误信息拒绝、正确登录、免登录进入主界面通过；10 次快速返回/重进均进入 MainActivity；修复前相机事件 CONNECT→DISCONNECT，修复后最新为 CONNECT；详见 `docs/account-login-verification.md` |
 
 ## 十四、后续更新规则
 
