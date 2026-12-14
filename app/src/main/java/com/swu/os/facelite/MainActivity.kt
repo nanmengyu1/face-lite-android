@@ -2,6 +2,7 @@ package com.swu.os.facelite
 
 import android.Manifest
 import android.app.AlertDialog
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -28,6 +29,7 @@ import androidx.camera.core.resolutionselector.ResolutionStrategy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
+import com.swu.os.facelite.account.AccountStore
 import com.swu.os.facelite.camera.RgbaBitmapConverter
 import com.swu.os.facelite.ipc.FrameRequest
 import com.swu.os.facelite.ipc.InferenceCallback
@@ -57,6 +59,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var recognizeButton: Button
     private lateinit var settings: RuntimeSettings
     private lateinit var telemetryWriter: TelemetryCsvWriter
+    private var accountName = ""
 
     private val cameraExecutor: ExecutorService = Executors.newSingleThreadExecutor { task ->
         Thread(task, "CameraAnalysis")
@@ -87,6 +90,7 @@ class MainActivity : ComponentActivity() {
     private var lastRequestId = 0L
     private var cameraProvider: ProcessCameraProvider? = null
     private var imageAnalysis: ImageAnalysis? = null
+    private var previewUseCase: Preview? = null
 
     @Volatile
     private var inferenceClient: InferenceClient? = null
@@ -112,6 +116,12 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        accountName = intent?.getStringExtra(AccountStore.EXTRA_ACCOUNT_NAME).orEmpty().trim()
+        if (accountName.isEmpty()) {
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+            return
+        }
         settings = loadIntentSettings(intent)
         RuntimeSettingsStore.save(this, settings)
         telemetryWriter = TelemetryCsvWriter(this)
@@ -126,8 +136,15 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         destroyed = true
         imageAnalysis?.clearAnalyzer()
+        runCatching {
+            val provider = cameraProvider
+            val useCases = listOfNotNull(previewUseCase, imageAnalysis)
+            if (provider != null && useCases.isNotEmpty()) {
+                provider.unbind(*useCases.toTypedArray())
+            }
+        }
+        previewUseCase = null
         imageAnalysis = null
-        runCatching { cameraProvider?.unbindAll() }
         cameraProvider = null
         inferenceClient?.close()
         inferenceClient = null
@@ -216,12 +233,12 @@ class MainActivity : ComponentActivity() {
                 try {
                     val provider = providerFuture.get()
                     if (destroyed) {
-                        provider.unbindAll()
                         return@addListener
                     }
                     val preview = Preview.Builder().build().also {
                         it.setSurfaceProvider(previewView.surfaceProvider)
                     }
+                    previewUseCase = preview
                     val analysis = ImageAnalysis.Builder()
                         .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
                         .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
@@ -242,7 +259,6 @@ class MainActivity : ComponentActivity() {
                         }
 
                     cameraProvider = provider
-                    provider.unbindAll()
                     provider.bindToLifecycle(
                         this,
                         CameraSelector.DEFAULT_FRONT_CAMERA,
@@ -250,6 +266,7 @@ class MainActivity : ComponentActivity() {
                         analysis,
                     )
                 } catch (error: Throwable) {
+                    cameraStarted = false
                     showStatus(
                         "无法启动前置摄像头\n${error.message ?: error.javaClass.simpleName}",
                     )
@@ -445,6 +462,7 @@ class MainActivity : ComponentActivity() {
 
     private fun renderStatus(faceCount: Int, fps: Float? = null) {
         statusView.text = buildString {
+            append("账号：$accountName\n")
             append("${modeLabel(settings.mode)}  |  人脸 $faceCount")
             append("  |  #$lastRequestId")
             append("  |  ${settings.edgeFaceVariant.name}/${settings.backpressurePolicy.name}")
@@ -556,6 +574,11 @@ class MainActivity : ComponentActivity() {
         dialog = createDialogBuilder()
             .setTitle("系统运行状态")
             .setView(content)
+            .setNegativeButton("切换账号") { _, _ ->
+                AccountStore.clearRemembered(this)
+                startActivity(Intent(this, LoginActivity::class.java))
+                finish()
+            }
             .setNeutralButton("运行配置") { _, _ ->
                 showRuntimeConfigDialog()
             }
