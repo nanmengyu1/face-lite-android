@@ -26,7 +26,7 @@
 
 | PR | 分支与目标 | 贡献成员 | 负责模块 | 主要文件 | 源 commit | 验证证据 | 状态 |
 |---|---|---|---|---|---|---|---|
-| #4 | `codex/week7-optimization-and-stability` → `master` | `nanmengyu1` | 第 7 周模型/背压优化、实验工具、模型基础设施、XML UI、状态稳定化、蓝色界面重设计、静态检查和真机回归 | `app/src/main/java/com/swu/os/facelite/`、`app/src/main/res/`、`scripts/`、`docs/` | `0abe34a`、`b22e1a9`、`3074ca0`、`a30a45f`、`09b3af5`、`ed4b581` | 单元测试、Debug 构建、SDK Lint、既往真机回归；新版 UI 真机截图待补 | Draft、OPEN、MERGEABLE |
+| #4 | `codex/week7-optimization-and-stability` → `master` | `nanmengyu1` | 第 7 周模型/背压优化、实验工具、模型基础设施、XML UI、状态稳定化、蓝白无品牌界面、弹窗对比度修复、静态检查和真机回归 | `app/src/main/java/com/swu/os/facelite/`、`app/src/main/res/`、`scripts/`、`docs/` | `0abe34a`、`b22e1a9`、`3074ca0`、`a30a45f`、`09b3af5`、`ed4b581`、`bc47478` | 单元测试、Debug 构建、SDK Lint；用户确认最终主界面和全部弹窗真机验证通过 | Draft、OPEN、MERGEABLE |
 
 ## 模块对应
 
@@ -87,6 +87,6 @@ ed4b581 feat: redesign FaceLite camera interface
 bc47478 feat: refine blue-white camera interface
 ```
 
-提交 `bc47478` 及后续文档记录当前仅保留在本地，按用户要求暂不推送或更新 PR。
+提交 `bc47478` 及后续文档记录已推送到 PR #4。
 
 后续每次创建或更新 PR，都必须同步更新本文件，写明本次贡献成员、负责模块、文件、源 commit 和验证证据。

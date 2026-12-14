@@ -649,3 +649,25 @@ $items | Format-List
 
 - 每次调用前重新阅读固定 `pwsh.exe` 路径。
 - 看到错误选项被拼进参数、分号路径或 `bad revision` 时立即停止并重跑。
+
+### E031 SSH 推送命令被错误 Shell 破坏
+
+**现象**
+
+- 2026-12-13 因 GitHub HTTPS 443 不可达，改用 `ssh.github.com:443` 推送。
+- 首次推送时 `shell` 路径再次错误，命令落入 `cmd`，SSH URL 引号被破坏并报 `protocol ''ssh' is not supported`。
+- 使用完整 PowerShell 路径重试后，分支从 `e7f3bca` 成功更新到 `25342e9`。
+
+**原因**
+
+- 备用推送方式首次执行时未重新核对强制命令前置检查。
+
+**正确做法**
+
+- 任何备用网络命令也必须使用完整 PowerShell 路径。
+- SSH URL 和分支映射作为单个 PowerShell 参数传递。
+
+**预防检查**
+
+- 出现被拆分的协议字符串或空协议错误时立即停止并重跑。
+- 推送后核对远端 commit 和 PR head。

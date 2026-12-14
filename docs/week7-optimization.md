@@ -87,7 +87,7 @@ adb shell am start -n com.swu.os.facelite/.MainActivity `
 - 注册、删除、状态和运行配置弹窗使用 Light Dialog 蓝白圆角主题；输入文字和列表文字使用深蓝，输入提示使用灰蓝。
 - 状态文字继续低频刷新，避免重新引入高频闪动。
 
-`testDebugUnitTest`、`assembleDebug` 和 SDK Lint 均通过。中间版本已在真机确认主界面、暂停态和弹窗布局；最终输入文字和全部弹窗复核因设备再次断开尚未完成。
+`testDebugUnitTest`、`assembleDebug` 和 SDK Lint 均通过。用户已确认最终真机验证通过，主界面、暂停态、注册、删除、状态和运行配置弹窗均符合当前蓝白设计。
 
 ## 未执行
 
