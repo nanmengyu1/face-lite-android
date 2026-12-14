@@ -11,7 +11,7 @@ class EmbeddingStore(context: Context) {
         Context.MODE_PRIVATE,
     )
 
-    fun save(name: String, embedding: FloatArray) {
+    fun save(ownerAccountId: String, name: String, embedding: FloatArray) {
         val buffer = ByteBuffer.allocate(embedding.size * 4)
             .order(ByteOrder.LITTLE_ENDIAN)
         buffer.asFloatBuffer().put(embedding)
@@ -19,18 +19,21 @@ class EmbeddingStore(context: Context) {
             buffer.array(),
             Base64.NO_WRAP,
         )
-        preferences.edit().putString(name, encoded).apply()
+        preferences.edit().putString(scoped(ownerAccountId, name), encoded).apply()
     }
 
-    fun delete(name: String) {
-        preferences.edit().remove(name).apply()
+    fun delete(ownerAccountId: String, name: String) {
+        preferences.edit().remove(scoped(ownerAccountId, name)).apply()
     }
 
-    fun names(): List<String> = preferences.all.keys.sorted()
+    fun names(ownerAccountId: String): List<String> = all(ownerAccountId).keys.sorted()
 
     @Synchronized
-    fun all(): Map<String, FloatArray> {
-        return preferences.all.mapNotNull { (name, rawValue) ->
+    fun all(ownerAccountId: String): Map<String, FloatArray> {
+        val prefix = "$ownerAccountId::"
+        return preferences.all.mapNotNull { (storedName, rawValue) ->
+            if (!storedName.startsWith(prefix)) return@mapNotNull null
+            val name = storedName.removePrefix(prefix)
             val encoded = rawValue as? String ?: return@mapNotNull null
             val bytes = runCatching {
                 Base64.decode(encoded, Base64.NO_WRAP)
@@ -44,4 +47,15 @@ class EmbeddingStore(context: Context) {
             name to floats
         }.toMap()
     }
+
+    fun clearOwner(ownerAccountId: String) {
+        val editor = preferences.edit()
+        preferences.all.keys
+            .filter { it.startsWith("$ownerAccountId::") }
+            .forEach(editor::remove)
+        editor.apply()
+    }
+
+    private fun scoped(ownerAccountId: String, name: String): String =
+        "$ownerAccountId::$name"
 }

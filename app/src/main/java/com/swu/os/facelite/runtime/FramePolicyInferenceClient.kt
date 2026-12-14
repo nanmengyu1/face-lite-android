@@ -102,9 +102,11 @@ class FramePolicyInferenceClient(
         )
     }
 
-    override fun templateNames(): List<String> = delegate.templateNames()
+    override fun templateNames(ownerAccountId: String): List<String> =
+        delegate.templateNames(ownerAccountId)
 
-    override fun deleteTemplate(name: String): Boolean = delegate.deleteTemplate(name)
+    override fun deleteTemplate(ownerAccountId: String, name: String): Boolean =
+        delegate.deleteTemplate(ownerAccountId, name)
 
     override fun statusJson(): String {
         val value = runCatching { JSONObject(delegate.statusJson()) }.getOrDefault(JSONObject())

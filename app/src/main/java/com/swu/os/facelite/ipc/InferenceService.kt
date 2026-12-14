@@ -23,6 +23,7 @@ class InferenceService : Service() {
             runHeavyStage: Boolean,
             recognize: Boolean,
             registrationName: String?,
+            ownerAccountId: String,
             frameArrivedNs: Long,
             binderSentNs: Long,
             callback: IInferenceCallback,
@@ -37,6 +38,7 @@ class InferenceService : Service() {
                         runHeavyStage = runHeavyStage,
                         recognize = recognize,
                         registrationName = registrationName,
+                        ownerAccountId = ownerAccountId,
                         frameArrivedNs = frameArrivedNs,
                         binderSentNs = binderSentNs,
                     ),
@@ -61,9 +63,11 @@ class InferenceService : Service() {
 
         override fun getStatusJson(): String = runtime.statusJson()
 
-        override fun listTemplateNamesJson(): String = runtime.templateNamesJson()
+        override fun listTemplateNamesJson(ownerAccountId: String): String =
+            runtime.templateNamesJson(ownerAccountId)
 
-        override fun deleteTemplate(name: String): Boolean = runtime.deleteTemplate(name)
+        override fun deleteTemplate(ownerAccountId: String, name: String): Boolean =
+            runtime.deleteTemplate(ownerAccountId, name)
 
         override fun reconfigure(
             threadCount: Int,

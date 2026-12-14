@@ -93,12 +93,12 @@ class InferenceRuntime(
         cancelled.add(requestId)
     }
 
-    fun templateNamesJson(): String =
-        JSONArray(store.names()).toString()
+    fun templateNamesJson(ownerAccountId: String): String =
+        JSONArray(store.names(ownerAccountId)).toString()
 
-    fun deleteTemplate(name: String): Boolean {
-        store.delete(name)
-        return name !in store.names()
+    fun deleteTemplate(ownerAccountId: String, name: String): Boolean {
+        store.delete(ownerAccountId, name)
+        return name !in store.names(ownerAccountId)
     }
 
     fun statusJson(): String {
@@ -153,6 +153,7 @@ class InferenceRuntime(
                     runHeavyStage = request.runHeavyStage,
                     recognize = request.recognize,
                     registrationName = request.registrationName,
+                    ownerAccountId = request.ownerAccountId,
                 )
             } finally {
                 Trace.endSection()

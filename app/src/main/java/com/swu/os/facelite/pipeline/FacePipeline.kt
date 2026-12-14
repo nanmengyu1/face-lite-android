@@ -18,6 +18,7 @@ data class PipelineResult(
     val imageWidth: Int,
     val imageHeight: Int,
     val faces: List<FaceDetection>,
+    val faceLabels: List<String>,
     val liveness: LivenessResult?,
     val livenessStable: Boolean?,
     val match: IdentityMatch?,
@@ -35,6 +36,7 @@ class FacePipeline(
     companion object {
         const val RECOGNITION_THRESHOLD = 0.45f
         const val REAL_PROBABILITY_THRESHOLD = 0.65f
+        private const val MAX_IDENTIFY_FACES = 3
     }
 
     private val appContext = context.applicationContext
@@ -49,12 +51,14 @@ class FacePipeline(
         runHeavyStage: Boolean,
         recognize: Boolean,
         registrationName: String?,
+        ownerAccountId: String,
     ): PipelineResult {
         val detectionStarted = SystemClock.elapsedRealtimeNanos()
         val detection = detector.detect(bitmap)
         val detectionMs = elapsedMs(detectionStarted)
 
         fun result(
+            faceLabels: List<String> = List(detection.faces.size) { "" },
             liveness: LivenessResult? = null,
             livenessStable: Boolean? = null,
             match: IdentityMatch? = null,
@@ -66,6 +70,7 @@ class FacePipeline(
             imageWidth = bitmap.width,
             imageHeight = bitmap.height,
             faces = detection.faces,
+            faceLabels = faceLabels,
             liveness = liveness,
             livenessStable = livenessStable,
             match = match,
@@ -76,8 +81,63 @@ class FacePipeline(
             recognitionMs = recognitionMs,
         )
 
-        if (!runHeavyStage || detection.faces.size != 1) {
-            if (detection.faces.size != 1) livenessSmoother.reset()
+        if (!runHeavyStage || detection.faces.isEmpty()) {
+            livenessSmoother.reset()
+            return result()
+        }
+
+        if (registrationName == null && detection.faces.size > 1) {
+            val heavyStarted = SystemClock.elapsedRealtimeNanos()
+            val livenessStarted = SystemClock.elapsedRealtimeNanos()
+            val labels = MutableList(detection.faces.size) { "" }
+            var firstLiveness: LivenessResult? = null
+            var firstMatch: IdentityMatch? = null
+            detection.faces.take(MAX_IDENTIFY_FACES).forEachIndexed { index, face ->
+                val live = livenessDetector.detect(bitmap, face)
+                if (live == null) {
+                    labels[index] = "识别中"
+                    return@forEachIndexed
+                }
+                if (firstLiveness == null) firstLiveness = live
+                if (!isReal(live)) {
+                    labels[index] = "非真人"
+                    return@forEachIndexed
+                }
+                val aligned = FaceAligner.align(bitmap, face.landmarks)
+                if (aligned == null) {
+                    labels[index] = "无法判断"
+                    return@forEachIndexed
+                }
+                val embedding = try {
+                    edgeFace.embed(aligned)
+                } finally {
+                    aligned.recycle()
+                }
+                val matched = if (recognize) {
+                    IdentityMatcher.match(
+                        embedding,
+                        store.all(ownerAccountId),
+                        RECOGNITION_THRESHOLD,
+                    )
+                } else {
+                    null
+                }
+                if (firstMatch == null) firstMatch = matched
+                labels[index] = matched?.let { "已识别：${it.name}" } ?: "未注册"
+            }
+            return result(
+                faceLabels = labels,
+                liveness = firstLiveness,
+                livenessStable = firstLiveness?.let(::isReal),
+                match = firstMatch,
+                heavyStartedNs = heavyStarted,
+                livenessMs = elapsedMs(livenessStarted),
+                recognitionMs = elapsedMs(livenessStarted),
+            )
+        }
+
+        if (detection.faces.size != 1) {
+            livenessSmoother.reset()
             return result()
         }
 
@@ -86,17 +146,16 @@ class FacePipeline(
         val livenessStarted = SystemClock.elapsedRealtimeNanos()
         val liveness = livenessDetector.detect(bitmap, face)
             ?: return result(
+                faceLabels = listOf("识别中"),
                 heavyStartedNs = heavyStarted,
                 livenessMs = elapsedMs(livenessStarted),
             )
         val livenessMs = elapsedMs(livenessStarted)
-        val stable = livenessSmoother.add(
-            liveness.classIndex == LivenessDetector.REAL_CLASS_INDEX &&
-                liveness.realProbability >= REAL_PROBABILITY_THRESHOLD,
-        )
+        val stable = livenessSmoother.add(isReal(liveness))
 
         if (!stable) {
             return result(
+                faceLabels = listOf(if (isReal(liveness)) "识别中" else "非真人"),
                 liveness = liveness,
                 livenessStable = false,
                 heavyStartedNs = heavyStarted,
@@ -107,6 +166,7 @@ class FacePipeline(
         val recognitionStarted = SystemClock.elapsedRealtimeNanos()
         val aligned = FaceAligner.align(bitmap, face.landmarks)
             ?: return result(
+                faceLabels = listOf("无法判断"),
                 liveness = liveness,
                 livenessStable = true,
                 heavyStartedNs = heavyStarted,
@@ -120,8 +180,9 @@ class FacePipeline(
         }
 
         if (registrationName != null) {
-            store.save(registrationName, embedding)
+            store.save(ownerAccountId, registrationName, embedding)
             return result(
+                faceLabels = listOf("已注册：$registrationName"),
                 liveness = liveness,
                 livenessStable = true,
                 match = IdentityMatch(registrationName, 1f),
@@ -135,13 +196,14 @@ class FacePipeline(
         val match = if (recognize) {
             IdentityMatcher.match(
                 embedding,
-                store.all(),
+                store.all(ownerAccountId),
                 RECOGNITION_THRESHOLD,
             )
         } else {
             null
         }
         return result(
+            faceLabels = listOf(match?.let { "已识别：${it.name}" } ?: "未注册"),
             liveness = liveness,
             livenessStable = true,
             match = match,
@@ -151,10 +213,10 @@ class FacePipeline(
         )
     }
 
-    fun templateNames(): List<String> = store.names()
+    fun templateNames(ownerAccountId: String): List<String> = store.names(ownerAccountId)
 
-    fun deleteTemplate(name: String) {
-        store.delete(name)
+    fun deleteTemplate(ownerAccountId: String, name: String) {
+        store.delete(ownerAccountId, name)
         livenessSmoother.reset()
     }
 
@@ -163,6 +225,10 @@ class FacePipeline(
         edgeFace.close()
         livenessDetector.close()
     }
+
+    private fun isReal(liveness: LivenessResult): Boolean =
+        liveness.classIndex == LivenessDetector.REAL_CLASS_INDEX &&
+            liveness.realProbability >= REAL_PROBABILITY_THRESHOLD
 
     private fun elapsedMs(startNanos: Long): Long =
         (SystemClock.elapsedRealtimeNanos() - startNanos) / 1_000_000L

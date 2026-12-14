@@ -183,6 +183,7 @@ class RemoteInferenceClient(
                     request.runHeavyStage,
                     request.recognize,
                     request.registrationName,
+                    request.ownerAccountId,
                     request.frameArrivedNs,
                     binderSentNs,
                     remoteCallback,
@@ -203,18 +204,18 @@ class RemoteInferenceClient(
         }
     }
 
-    override fun templateNames(): List<String> {
+    override fun templateNames(ownerAccountId: String): List<String> {
         val remote = service ?: return emptyList()
         return try {
-            val array = JSONArray(remote.listTemplateNamesJson())
+            val array = JSONArray(remote.listTemplateNamesJson(ownerAccountId))
             List(array.length()) { index -> array.getString(index) }
         } catch (_: RemoteException) {
             emptyList()
         }
     }
 
-    override fun deleteTemplate(name: String): Boolean = try {
-        service?.deleteTemplate(name) ?: false
+    override fun deleteTemplate(ownerAccountId: String, name: String): Boolean = try {
+        service?.deleteTemplate(ownerAccountId, name) ?: false
     } catch (_: RemoteException) {
         false
     }

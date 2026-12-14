@@ -26,11 +26,12 @@ class LoginActivity : ComponentActivity() {
     private lateinit var nameInput: EditText
     private lateinit var idInput: EditText
     private lateinit var phoneInput: EditText
+    private lateinit var passwordInput: EditText
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AccountStore.rememberedAccount(this)?.let { remembered ->
-            enter(remembered.name)
+            enter(remembered)
             return
         }
         window.statusBarColor = Color.rgb(7, 19, 35)
@@ -45,6 +46,7 @@ class LoginActivity : ComponentActivity() {
         nameInput = findViewById(R.id.nameInput)
         idInput = findViewById(R.id.idInput)
         phoneInput = findViewById(R.id.phoneInput)
+        passwordInput = findViewById(R.id.passwordInput)
 
         loginTab.setOnClickListener { switchMode(Mode.LOGIN) }
         registerTab.setOnClickListener { switchMode(Mode.REGISTER) }
@@ -85,6 +87,7 @@ class LoginActivity : ComponentActivity() {
         val name = nameInput.text.toString().trim()
         val idCard = idInput.text.toString().trim()
         val phone = phoneInput.text.toString().trim()
+        val password = passwordInput.text.toString()
 
         if (name.isEmpty()) {
             nameInput.error = getString(R.string.account_error_name)
@@ -98,36 +101,75 @@ class LoginActivity : ComponentActivity() {
             phoneInput.error = getString(R.string.account_error_phone)
             return
         }
+        if (password.length < MIN_PASSWORD_LENGTH) {
+            passwordInput.error = getString(R.string.account_error_password)
+            return
+        }
 
         when (mode) {
             Mode.REGISTER -> {
-                when (AccountStore.register(this, name, idCard, phone)) {
+                when (AccountStore.register(this, name, idCard, phone, password)) {
                     AccountStore.RegisterResult.SUCCESS -> {
-                        AccountStore.remember(this, name, idCard, phone)
+                        val account = AccountStore.authenticate(
+                            this,
+                            name,
+                            idCard,
+                            phone,
+                            password,
+                        ) ?: return
+                        AccountStore.remember(this, account)
                         Toast.makeText(
                             this,
                             R.string.account_register_success,
                             Toast.LENGTH_SHORT,
                         ).show()
-                        enter(name)
+                        enter(account)
                     }
 
                     AccountStore.RegisterResult.DUPLICATE_ID -> {
                         idInput.error = getString(R.string.account_duplicate_id)
                     }
+
+                    AccountStore.RegisterResult.INVALID_PASSWORD -> {
+                        passwordInput.error = getString(R.string.account_error_password)
+                    }
                 }
             }
 
             Mode.LOGIN -> {
-                if (AccountStore.login(this, name, idCard, phone)) {
-                    AccountStore.remember(this, name, idCard, phone)
-                    enter(name)
-                } else {
+                val lockRemaining = AccountStore.loginLockRemainingMs(
+                    this,
+                    name,
+                    idCard,
+                    phone,
+                )
+                if (lockRemaining > 0L) {
+                    val seconds = ((lockRemaining + 999L) / 1000L).toInt()
                     hintText.setTextColor(Color.rgb(180, 35, 24))
-                    hintText.setText(R.string.account_error_mismatch)
+                    hintText.text = "登录失败次数过多，请 $seconds 秒后重试"
+                    return
+                }
+                val account = AccountStore.authenticate(this, name, idCard, phone, password)
+                if (account != null) {
+                    AccountStore.clearLoginFailures(this, name, idCard, phone)
+                    AccountStore.remember(this, account)
+                    enter(account)
+                } else {
+                    val lockedFor = AccountStore.recordLoginFailure(
+                        this,
+                        name,
+                        idCard,
+                        phone,
+                    )
+                    hintText.setTextColor(Color.rgb(180, 35, 24))
+                    hintText.text = if (lockedFor > 0L) {
+                        "登录失败次数过多，请 ${lockedFor / 1000} 秒后重试"
+                    } else {
+                        getString(R.string.account_error_mismatch)
+                    }
                     Toast.makeText(
                         this,
-                        R.string.account_error_mismatch,
+                        hintText.text,
                         Toast.LENGTH_SHORT,
                     ).show()
                 }
@@ -135,10 +177,11 @@ class LoginActivity : ComponentActivity() {
         }
     }
 
-    private fun enter(name: String) {
+    private fun enter(account: com.swu.os.facelite.account.Account) {
         startActivity(
             Intent(this, MainActivity::class.java)
-                .putExtra(AccountStore.EXTRA_ACCOUNT_NAME, name),
+                .putExtra(AccountStore.EXTRA_ACCOUNT_NAME, account.name)
+                .putExtra(AccountStore.EXTRA_ACCOUNT_ID, account.accountId),
         )
         finish()
     }
@@ -146,5 +189,6 @@ class LoginActivity : ComponentActivity() {
     companion object {
         private val ID_PATTERN = Regex("^\\d{17}[\\dXx]$")
         private val PHONE_PATTERN = Regex("^1\\d{10}$")
+        private const val MIN_PASSWORD_LENGTH = 4
     }
 }

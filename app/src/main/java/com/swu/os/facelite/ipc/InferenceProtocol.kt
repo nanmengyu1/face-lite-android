@@ -13,6 +13,7 @@ data class FrameRequest(
     val runHeavyStage: Boolean,
     val recognize: Boolean,
     val registrationName: String?,
+    val ownerAccountId: String,
     val frameArrivedNs: Long,
     val binderSentNs: Long = 0L,
 )
@@ -22,6 +23,7 @@ data class InferenceResponse(
     val imageWidth: Int,
     val imageHeight: Int,
     val faces: List<FaceDetection>,
+    val faceLabels: List<String> = emptyList(),
     val livenessRealProbability: Float?,
     val livenessClassIndex: Int?,
     val livenessStable: Boolean?,
@@ -146,6 +148,9 @@ object InferenceJson {
                 })
             }
         })
+        put("faceLabels", JSONArray().apply {
+            result.faceLabels.forEach(::put)
+        })
         putNullable("livenessRealProbability", result.livenessRealProbability)
         putNullable("livenessClassIndex", result.livenessClassIndex)
         putNullable("livenessStable", result.livenessStable)
@@ -192,11 +197,14 @@ object InferenceJson {
                 landmarks = landmarks,
             )
         }
+        val labelArray = value.optJSONArray("faceLabels") ?: JSONArray()
+        val faceLabels = List(labelArray.length()) { index -> labelArray.optString(index) }
         InferenceResponse(
             requestId = value.getLong("requestId"),
             imageWidth = value.getInt("imageWidth"),
             imageHeight = value.getInt("imageHeight"),
             faces = faces,
+            faceLabels = faceLabels,
             livenessRealProbability = value.optNullableFloat("livenessRealProbability"),
             livenessClassIndex = value.optNullableInt("livenessClassIndex"),
             livenessStable = value.optNullableBoolean("livenessStable"),
@@ -239,6 +247,7 @@ object InferenceJson {
         imageWidth = result.imageWidth,
         imageHeight = result.imageHeight,
         faces = result.faces,
+        faceLabels = result.faceLabels,
         livenessRealProbability = result.liveness?.realProbability,
         livenessClassIndex = result.liveness?.classIndex,
         livenessStable = result.livenessStable,
