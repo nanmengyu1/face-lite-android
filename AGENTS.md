@@ -837,6 +837,27 @@ $items | Format-List
 
 - 每次执行前完整核对运行时版本、架构和 `\dependencies\native\powershell\pwsh.exe`。
 
+### E044 最终 Lint 命令再次被错误 Shell 拆分
+
+**现象**
+
+- 2026-12-15 执行最终 Lint 时，`shell` 路径末尾被替换为无效内容。
+- Gradle 报 `Argument value 'plain;' given for --console option is invalid`，任务未执行。
+- 使用完整 PowerShell 路径重跑后 Lint 成功。
+
+**原因**
+
+- 调用时再次未从规范中整段复制路径。
+
+**正确做法**
+
+- 最终构建、测试、Lint、提交命令也必须执行前置检查。
+- 出现参数被拼接错误时立即停止并重跑。
+
+**预防检查**
+
+- 每次调用前核对 `shell` 字段完整路径和参数引号。
+
 ### E043 人员搜索提交时误用 Bash
 
 **现象**
