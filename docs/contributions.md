@@ -1,6 +1,6 @@
 # 项目分工与贡献记录
 
-更新日期：2026-12-11
+更新日期：2026-12-15
 
 ## 项目形式
 
@@ -18,7 +18,7 @@
 
 | 成员 | 负责模块 | 主要文件 | 代表性 commit |
 |---|---|---|---|
-| nanmengyu1 | 项目整体设计与集成；CameraX、检测、识别、活体、双进程 IPC、线程池、Semaphore、状态页、遥测、文档、测试组织，第 7 周模型和背压优化框架，统一模型基础设施、界面代码简化、状态显示稳定化、蓝白无品牌界面和真机回归 | `app/src/main/java/com/swu/os/facelite/`、`app/src/main/res/`、`docs/`、`scripts/`、`experiments/` | `3bafc67`、`003a499`、`3317b7a`、`fee7d0d`、`81e59bb`、`55b2416`、`98e3898`、`98a996a`、`8ee6453`、`145ddce`、`4a43885`、`11f2ef6`、`0abe34a`、`b22e1a9`、`3074ca0`、`a30a45f`、`09b3af5`、`ed4b581`、`bc47478` |
+| nanmengyu1 | 项目整体设计与集成；CameraX、检测、识别、活体、双进程 IPC、线程池、Semaphore、状态页、遥测、文档、测试组织，第 7 周优化，界面稳定化，以及 0.8.0 账号安全、人员库、识别记录、备份、设置和个人中心产品化实现 | `app/src/main/java/com/swu/os/facelite/`、`app/src/main/res/`、`docs/`、`scripts/`、`experiments/` | `3bafc67`、`003a499`、`3317b7a`、`fee7d0d`、`81e59bb`、`55b2416`、`98e3898`、`98a996a`、`8ee6453`、`145ddce`、`4a43885`、`11f2ef6`、`0abe34a`、`b22e1a9`、`3074ca0`、`a30a45f`、`09b3af5`、`ed4b581`、`bc47478`、`c8a7024`、`1769e57` |
 | Li-chenjunxu | 第 3-4 周真机识别与活体验收；设备界面自动化、状态 OCR、测试 CSV 和设备截图整理 | `docs/week3-week4-verification.md`、`tools/device/`、`experiments/week3-recognition-samples.csv`、`experiments/week4-liveness-summary.csv`、`experiments/screenshots/` | `a118d31` |
 | zzl0407 | 第 5-6 周真机双进程和异常重连验证；线程/队列配置；基线采集、汇总脚本和基线报告 | `app/src/main/java/com/swu/os/facelite/liveness/LivenessDetector.kt`、`docs/week6-baseline-report.md`、`experiments/baseline/`、`experiments/logs/ipc.log`、`tools/make_summary.py`、`tools/summary.py` | `c2b4896`、`ff2fbf3`、`1fafb0f` |
 
@@ -44,6 +44,7 @@
 | 第 7 周模型与系统优化 | nanmengyu1 | EdgeFace FP32/FP16 变体、最新帧合并、自适应背压、实验矩阵和统计工具 | `runtime/`、`ipc/`、`pipeline/`、`telemetry/`、`tools/model-conversion/`、`scripts/run_week7_matrix.ps1`、`scripts/summarize_week7.py`、`docs/week7-optimization.md` |
 | 测试与报告 | nanmengyu1 | 周计划、模型验证、开源来源、数据合规、证据记录和总计划 | `docs/`、`experiments/` |
 | 账号登录/注册与相机生命周期修复 | zzl0407 | 姓名/身份证号/手机号注册、登录校验、本机免登录与切换账号；修复快速退出重进时相机被全局解绑 | `LoginActivity.kt`、`account/AccountStore.kt`、`MainActivity.kt`、`activity_login.xml`、`AndroidManifest.xml`、`strings.xml` |
+| 0.8.0 产品化第一版 | nanmengyu1 | PBKDF2 密码、登录失败锁定、修改密码、账号隔离模板、人员资料库、多人识别标签、无按钮检测页、识别记录及 CSV 导出、备份恢复、设置、帮助、首次引导和“我的”个人中心 | `account/`、`person/`、`history/`、`pipeline/FacePipeline.kt`、`MainActivity.kt`、`activity_main.xml`、`activity_login.xml` |
 
 账号登录/注册与相机生命周期修复：
 
@@ -92,8 +93,10 @@ a30a45f fix: make simplified interface device-safe
 09b3af5 fix: stabilize camera status rendering
 ed4b581 feat: redesign FaceLite camera interface
 bc47478 feat: refine blue-white camera interface
+c8a7024 feat: productize FaceLite with three-tab workspace
+1769e57 feat: add personnel search
 ```
 
-提交 `bc47478` 及后续文档记录已推送到 PR #4。
+提交 `c8a7024`、`1769e57` 完成 0.8.0 产品化第一版；构建、单元测试和 SDK Lint 通过，按用户要求未执行真机验证。
 
 后续每次创建或更新 PR，都必须同步更新本文件，写明本次贡献成员、负责模块、文件、源 commit 和验证证据。
