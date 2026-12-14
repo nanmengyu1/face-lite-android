@@ -1012,6 +1012,48 @@ class MainActivity : ComponentActivity() {
         createDialogBuilder()
             .setTitle("已录入人员（${people.size}）")
             .setItems(labels) { _, index -> showPersonDetail(people[index]) }
+            .setNeutralButton("搜索人员") { _, _ -> showPeopleSearchDialog(people) }
+            .setNegativeButton("关闭", null)
+            .show()
+    }
+
+    private fun showPeopleSearchDialog(people: List<PersonRecord>) {
+        val input = dialogInput("输入姓名或编号", InputType.TYPE_CLASS_TEXT)
+        val dialog = createDialogBuilder()
+            .setTitle("搜索人员")
+            .setView(input)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("查找", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val query = input.text.toString().trim()
+                if (query.isEmpty()) {
+                    input.error = "请输入搜索内容"
+                    return@setOnClickListener
+                }
+                val matches = people.filter {
+                    it.name.contains(query, ignoreCase = true) ||
+                        it.label.contains(query, ignoreCase = true)
+                }
+                dialog.dismiss()
+                when (matches.size) {
+                    0 -> toastOnUi("没有找到匹配人员")
+                    1 -> showPersonDetail(matches.first())
+                    else -> showPeopleDialogForList(matches)
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showPeopleDialogForList(people: List<PersonRecord>) {
+        val labels = people.map { person ->
+            person.label.takeIf { it.isNotEmpty() }?.let { "${person.name} · $it" } ?: person.name
+        }.toTypedArray()
+        createDialogBuilder()
+            .setTitle("搜索结果（${people.size}）")
+            .setItems(labels) { _, index -> showPersonDetail(people[index]) }
             .setNegativeButton("关闭", null)
             .show()
     }
