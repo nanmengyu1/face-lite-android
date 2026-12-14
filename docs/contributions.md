@@ -43,6 +43,13 @@
 | 第 5-6 周真机验证与基线 | zzl0407 | 双进程/IPC、线程与背压运行、进程重启、五组基线采集和报告 | `experiments/baseline/`、`experiments/logs/ipc.log`、`docs/week6-baseline-report.md`、`tools/make_summary.py`、`tools/summary.py` |
 | 第 7 周模型与系统优化 | nanmengyu1 | EdgeFace FP32/FP16 变体、最新帧合并、自适应背压、实验矩阵和统计工具 | `runtime/`、`ipc/`、`pipeline/`、`telemetry/`、`tools/model-conversion/`、`scripts/run_week7_matrix.ps1`、`scripts/summarize_week7.py`、`docs/week7-optimization.md` |
 | 测试与报告 | nanmengyu1 | 周计划、模型验证、开源来源、数据合规、证据记录和总计划 | `docs/`、`experiments/` |
+| 账号登录/注册与相机生命周期修复 | zzl0407 | 姓名/身份证号/手机号注册、登录校验、本机免登录与切换账号；修复快速退出重进时相机被全局解绑 | `LoginActivity.kt`、`account/AccountStore.kt`、`MainActivity.kt`、`activity_login.xml`、`AndroidManifest.xml`、`strings.xml` |
+
+账号登录/注册与相机生命周期修复：
+
+- 贡献成员：zzl0407
+- 源 commit：`0ba5ef4`
+- 验证证据：`:app:assembleDebug` 与 `:app:testDebugUnitTest` 通过；0.7.0 真机登录页、首次注册持久化、注册后直接登录、错误信息被拒绝且不进入主界面、正确信息登录、免登录进入主界面均通过；10 次快速返回/重进均进入 MainActivity；修复前相机事件为 CONNECT 后立即 DISCONNECT，修复后最新事件为 CONNECT；详见 `docs/account-login-verification.md`。
 
 ## 开发辅助身份说明
 

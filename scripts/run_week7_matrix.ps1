@@ -29,6 +29,7 @@ foreach ($profile in $Profiles) {
         adb shell am force-stop com.swu.os.facelite | Out-Null
         adb shell am start `
             -n com.swu.os.facelite/.MainActivity `
+            --es account_name "Week7Experiment" `
             --es week7_profile $profile `
             --es process_mode $Mode | Out-Null
         if ($LASTEXITCODE -ne 0) {
