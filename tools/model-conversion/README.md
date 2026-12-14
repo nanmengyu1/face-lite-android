@@ -19,12 +19,28 @@ numpy
 
 ## EdgeFace-XXS
 
+FP32:
+
 ```powershell
 python .\tools\model-conversion\convert_edgeface.py `
   --upstream .\.tools\upstream-pinned\extracted\edgeface-ba955538e06a03249ce4f6a3217a1031b44b631f `
   --checkpoint .\.tools\upstream-pinned\extracted\edgeface-ba955538e06a03249ce4f6a3217a1031b44b631f\checkpoints\edgeface_xxs.pt `
+  --precision fp32 `
   --output .\app\src\main\assets\models\edgeface_xxs.onnx
 ```
+
+FP16:
+
+```powershell
+python .\tools\model-conversion\convert_edgeface.py `
+  --upstream .\.tools\upstream-pinned\extracted\edgeface-ba955538e06a03249ce4f6a3217a1031b44b631f `
+  --checkpoint .\.tools\upstream-pinned\extracted\edgeface-ba955538e06a03249ce4f6a3217a1031b44b631f\checkpoints\edgeface_xxs.pt `
+  --precision fp16 `
+  --output .\app\src\main\assets\models\edgeface_xxs_fp16.onnx
+```
+
+FP16 conversion keeps public input and output tensors as FP32 to avoid changing
+the Android preprocessing interface. It requires `onnxconverter-common`.
 
 ## MiniFASNetV2
 

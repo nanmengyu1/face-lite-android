@@ -18,5 +18,12 @@ interface IInferenceService {
     String getStatusJson();
     String listTemplateNamesJson();
     boolean deleteTemplate(String name);
-    boolean reconfigure(int threadCount, int queueCapacity, int inFlightLimit);
+    boolean reconfigure(
+        int threadCount,
+        int queueCapacity,
+        int inFlightLimit,
+        String edgeFaceVariant,
+        String backpressurePolicy,
+        int adaptiveLatencyThresholdMs
+    );
 }

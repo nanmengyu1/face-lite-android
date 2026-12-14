@@ -28,7 +28,10 @@ data class PipelineResult(
     val recognitionMs: Long = 0L,
 )
 
-class FacePipeline(context: Context) : AutoCloseable {
+class FacePipeline(
+    context: Context,
+    edgeFaceModelAssetPath: String = EdgeFaceDetector.DEFAULT_MODEL_ASSET,
+) : AutoCloseable {
     companion object {
         const val RECOGNITION_THRESHOLD = 0.45f
         const val REAL_PROBABILITY_THRESHOLD = 0.65f
@@ -36,7 +39,7 @@ class FacePipeline(context: Context) : AutoCloseable {
 
     private val appContext = context.applicationContext
     private val detector = ScrfdDetector(context)
-    private val edgeFace = EdgeFaceDetector(context)
+    private val edgeFace = EdgeFaceDetector(context, edgeFaceModelAssetPath)
     private val livenessDetector = LivenessDetector(context)
     private val store = EmbeddingStore(appContext)
     private val livenessSmoother = LivenessSmoother()
@@ -51,39 +54,40 @@ class FacePipeline(context: Context) : AutoCloseable {
         val detection = detector.detect(bitmap)
         val detectionMs = elapsedMs(detectionStarted)
 
+        fun result(
+            liveness: LivenessResult? = null,
+            livenessStable: Boolean? = null,
+            match: IdentityMatch? = null,
+            registeredName: String? = null,
+            heavyStartedNs: Long? = null,
+            livenessMs: Long = 0L,
+            recognitionMs: Long = 0L,
+        ) = PipelineResult(
+            imageWidth = bitmap.width,
+            imageHeight = bitmap.height,
+            faces = detection.faces,
+            liveness = liveness,
+            livenessStable = livenessStable,
+            match = match,
+            registeredName = registeredName,
+            detectionMs = detectionMs,
+            heavyStageMs = heavyStartedNs?.let(::elapsedMs) ?: 0L,
+            livenessMs = livenessMs,
+            recognitionMs = recognitionMs,
+        )
+
         if (!runHeavyStage || detection.faces.size != 1) {
             if (detection.faces.size != 1) livenessSmoother.reset()
-            return PipelineResult(
-                imageWidth = bitmap.width,
-                imageHeight = bitmap.height,
-                faces = detection.faces,
-                liveness = null,
-                livenessStable = null,
-                match = null,
-                registeredName = null,
-                detectionMs = detectionMs,
-                heavyStageMs = 0,
-                livenessMs = 0,
-                recognitionMs = 0,
-            )
+            return result()
         }
 
         val heavyStarted = SystemClock.elapsedRealtimeNanos()
         val face = detection.faces.first()
         val livenessStarted = SystemClock.elapsedRealtimeNanos()
         val liveness = livenessDetector.detect(bitmap, face)
-            ?: return PipelineResult(
-                bitmap.width,
-                bitmap.height,
-                detection.faces,
-                null,
-                null,
-                null,
-                null,
-                detectionMs,
-                elapsedMs(heavyStarted),
-                elapsedMs(livenessStarted),
-                0,
+            ?: return result(
+                heavyStartedNs = heavyStarted,
+                livenessMs = elapsedMs(livenessStarted),
             )
         val livenessMs = elapsedMs(livenessStarted)
         val stable = livenessSmoother.add(
@@ -92,35 +96,22 @@ class FacePipeline(context: Context) : AutoCloseable {
         )
 
         if (!stable) {
-            return PipelineResult(
-                bitmap.width,
-                bitmap.height,
-                detection.faces,
-                liveness,
-                false,
-                null,
-                null,
-                detectionMs,
-                elapsedMs(heavyStarted),
-                livenessMs,
-                0,
+            return result(
+                liveness = liveness,
+                livenessStable = false,
+                heavyStartedNs = heavyStarted,
+                livenessMs = livenessMs,
             )
         }
 
         val recognitionStarted = SystemClock.elapsedRealtimeNanos()
         val aligned = FaceAligner.align(bitmap, face.landmarks)
-            ?: return PipelineResult(
-                bitmap.width,
-                bitmap.height,
-                detection.faces,
-                liveness,
-                true,
-                null,
-                null,
-                detectionMs,
-                elapsedMs(heavyStarted),
-                livenessMs,
-                elapsedMs(recognitionStarted),
+            ?: return result(
+                liveness = liveness,
+                livenessStable = true,
+                heavyStartedNs = heavyStarted,
+                livenessMs = livenessMs,
+                recognitionMs = elapsedMs(recognitionStarted),
             )
         val embedding = try {
             edgeFace.embed(aligned)
@@ -130,18 +121,14 @@ class FacePipeline(context: Context) : AutoCloseable {
 
         if (registrationName != null) {
             store.save(registrationName, embedding)
-            return PipelineResult(
-                bitmap.width,
-                bitmap.height,
-                detection.faces,
-                liveness,
-                true,
-                IdentityMatch(registrationName, 1f),
-                registrationName,
-                detectionMs,
-                elapsedMs(heavyStarted),
-                livenessMs,
-                elapsedMs(recognitionStarted),
+            return result(
+                liveness = liveness,
+                livenessStable = true,
+                match = IdentityMatch(registrationName, 1f),
+                registeredName = registrationName,
+                heavyStartedNs = heavyStarted,
+                livenessMs = livenessMs,
+                recognitionMs = elapsedMs(recognitionStarted),
             )
         }
 
@@ -154,18 +141,13 @@ class FacePipeline(context: Context) : AutoCloseable {
         } else {
             null
         }
-        return PipelineResult(
-            bitmap.width,
-            bitmap.height,
-            detection.faces,
-            liveness,
-            true,
-            match,
-            null,
-            detectionMs,
-            elapsedMs(heavyStarted),
-            livenessMs,
-            elapsedMs(recognitionStarted),
+        return result(
+            liveness = liveness,
+            livenessStable = true,
+            match = match,
+            heavyStartedNs = heavyStarted,
+            livenessMs = livenessMs,
+            recognitionMs = elapsedMs(recognitionStarted),
         )
     }
 

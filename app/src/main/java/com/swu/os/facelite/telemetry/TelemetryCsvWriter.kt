@@ -33,6 +33,9 @@ class TelemetryCsvWriter(context: Context) {
                 settings.threadCount.toString(),
                 settings.queueCapacity.toString(),
                 settings.maxInFlight.toString(),
+                settings.edgeFaceVariant.name,
+                result.modelSizeBytes.toString(),
+                settings.backpressurePolicy.name,
                 result.requestId.toString(),
                 "${Build.MANUFACTURER} ${Build.MODEL}",
                 Build.VERSION.RELEASE,
@@ -52,6 +55,9 @@ class TelemetryCsvWriter(context: Context) {
                 result.livenessStable?.toString() ?: "",
                 result.identityName ?: "",
                 result.identitySimilarity?.toString() ?: "",
+                result.coalescedFrames.toString(),
+                result.pendingFramePresent.toString(),
+                result.oldestPendingAgeMs.toString(),
                 "success",
                 "",
             ),
@@ -72,10 +78,13 @@ class TelemetryCsvWriter(context: Context) {
                 settings.threadCount.toString(),
                 settings.queueCapacity.toString(),
                 settings.maxInFlight.toString(),
+                settings.edgeFaceVariant.name,
+                "",
+                settings.backpressurePolicy.name,
                 requestId.toString(),
                 "${Build.MANUFACTURER} ${Build.MODEL}",
                 Build.VERSION.RELEASE,
-                "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
+                "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
                 "error_$errorCode",
                 message,
             ),
@@ -108,10 +117,12 @@ class TelemetryCsvWriter(context: Context) {
 
     companion object {
         private const val HEADER =
-            "timestamp,app_version,mode,thread_count,queue_capacity,in_flight_limit,request_id," +
+            "timestamp,app_version,mode,thread_count,queue_capacity,in_flight_limit," +
+                "model_variant,model_size_bytes,backpressure_policy,request_id," +
                 "phone_model,android_version,frame_arrived_ns,service_received_ns," +
                 "inference_started_ns,inference_finished_ns,result_received_ns,displayed_ns," +
                 "ipc_ms,end_to_end_ms,detection_ms,liveness_ms,recognition_ms,heavy_stage_ms," +
-                "faces,liveness_stable,identity_name,similarity,status,error"
+                "faces,liveness_stable,identity_name,similarity,coalesced_frames," +
+                "pending_frame_present,oldest_pending_age_ms,status,error"
     }
 }

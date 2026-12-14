@@ -44,6 +44,12 @@ data class InferenceResponse(
     val resultReceivedNs: Long = 0L,
     val errorCode: Int = 0,
     val errorMessage: String = "",
+    val modelVariant: String = "",
+    val modelSizeBytes: Long = 0L,
+    val backpressurePolicy: String = "",
+    val coalescedFrames: Long = 0L,
+    val pendingFramePresent: Boolean = false,
+    val oldestPendingAgeMs: Long = 0L,
 ) {
     val endToEndMs: Long
         get() = if (resultReceivedNs > 0 && frameArrivedNs > 0) {
@@ -86,6 +92,7 @@ object InferenceErrorCode {
     const val REQUEST_TIMEOUT = 6
     const val REQUEST_CANCELLED = 7
     const val INVALID_CONFIGURATION = 8
+    const val FRAME_COALESCED = 9
 }
 
 class LatencyWindow(private val capacity: Int = 128) {
@@ -158,6 +165,12 @@ object InferenceJson {
         put("inferenceStartedNs", result.inferenceStartedNs)
         put("inferenceFinishedNs", result.inferenceFinishedNs)
         put("resultSentNs", result.resultSentNs)
+        put("modelVariant", result.modelVariant)
+        put("modelSizeBytes", result.modelSizeBytes)
+        put("backpressurePolicy", result.backpressurePolicy)
+        put("coalescedFrames", result.coalescedFrames)
+        put("pendingFramePresent", result.pendingFramePresent)
+        put("oldestPendingAgeMs", result.oldestPendingAgeMs)
     }.toString()
 
     fun decodeResult(json: String): InferenceResponse = try {
@@ -203,6 +216,12 @@ object InferenceJson {
             inferenceStartedNs = value.getLong("inferenceStartedNs"),
             inferenceFinishedNs = value.getLong("inferenceFinishedNs"),
             resultSentNs = value.getLong("resultSentNs"),
+            modelVariant = value.optString("modelVariant"),
+            modelSizeBytes = value.optLong("modelSizeBytes"),
+            backpressurePolicy = value.optString("backpressurePolicy"),
+            coalescedFrames = value.optLong("coalescedFrames"),
+            pendingFramePresent = value.optBoolean("pendingFramePresent"),
+            oldestPendingAgeMs = value.optLong("oldestPendingAgeMs"),
         )
     } catch (error: Exception) {
         throw IllegalArgumentException("Invalid inference result JSON", error)

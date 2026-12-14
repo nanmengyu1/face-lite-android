@@ -2,7 +2,7 @@
 
 基于 Android 前置摄像头的离线人脸检测、活体检测和身份识别工程，面向《操作系统》综合实验。
 
-当前版本为 `0.6.0`，实现 SCRFD、EdgeFace-XXS 和 MiniFASNetV2，并新增单/双进程切换、AIDL、有界推理线程池、Semaphore、系统状态页、事件时间戳、设备端 CSV 和 Perfetto 采集脚本。0.6.0 已完成编译，但尚未进行真机功能和性能验证。
+当前版本为 `0.7.0`，实现 SCRFD、EdgeFace-XXS 和 MiniFASNetV2，支持单/双进程、AIDL、有界推理线程池、Semaphore、系统状态页、事件时间戳和设备端 CSV。0.7.0 新增 EdgeFace FP32/FP16 模型变体、最新帧合并和自适应背压代码，但尚未进行优化前后性能和精度验证。
 
 完整计划和当前进度见：
 
@@ -113,7 +113,7 @@ adb shell am start -n com.swu.os.facelite/.MainActivity
 6. 点击“暂停识别/开始识别”切换身份匹配状态。
 7. 点击“删除”，选择已有模板并删除。
 8. 点击“状态”查看 PID、线程池、队列、许可、IPC 和阶段延迟。
-9. 在“状态 → 运行配置”中切换单/双进程、1/2/4 线程和有界队列策略。
+9. 在“状态 → 运行配置”中选择第 7 周的 B0/M1/S1/C1/A1/T1/T2/T4 实验配置。
 10. 切到后台时 CameraX 停止，回到前台后恢复；退出 Activity 时关闭客户端和模型。
 
 ## 当前流水线
@@ -124,6 +124,7 @@ adb shell am start -n com.swu.os.facelite/.MainActivity
 → RGBA 转 Bitmap、旋转和前摄镜像
 → JPEG 编码
 → 单进程本地调度 / Binder 双进程投递
+→ BOUNDED_QUEUE、LATEST_ONLY 或 ADAPTIVE 背压策略
 → SCRFD 检测与五点关键点
 → MiniFASNetV2 活体检测
 → 五点仿射对齐
@@ -133,6 +134,8 @@ adb shell am start -n com.swu.os.facelite/.MainActivity
 ```
 
 `CameraAnalysis` 只负责取帧、转换、编码和投递，不执行模型推理。单进程模式使用本地有界线程池；双进程模式通过 AIDL 将 JPEG 帧发送到 `:inference` 服务。每个推理线程持有独立 FacePipeline，避免多个线程共享同一 ONNX Session。
+
+EdgeFace 支持 FP32 和 FP16 模型变体。`LATEST_ONLY` 在客户端额度不足时只保留一个最新等待帧；`ADAPTIVE` 根据最近端到端延迟在普通拒绝和最新帧合并之间切换。
 
 识别阈值固定为 `0.45`，活体真人概率阈值为 `0.65`。
 
@@ -184,6 +187,7 @@ app/src/main/java/com/swu/os/facelite/
 - Debug APK 构建成功，并包含三个 ONNX 模型和 ONNX Runtime 本地库。
 - 修复 Activity 销毁与 ONNX Session 并发关闭导致的原生崩溃；真机多次前后台切换和横竖屏旋转后保持运行。
 - 0.6.0 的 AIDL、独立服务、线程池、Semaphore、状态页和初始化工具均通过 Debug 编译。
+- 0.7.0 的 EdgeFace 模型变体、最新帧/自适应背压、实验入口和统计工具已通过 Debug 编译。
 
 尚未完成：
 
@@ -193,12 +197,15 @@ app/src/main/java/com/swu/os/facelite/
 - 固定手机、系统和 APK 版本后的准确率、延迟、FPS、CPU 和内存数据。
 - 0.6.0 双进程进程隔离、服务终止重连、线程池配置和背压策略尚未做真机验证。
 - 尚未采集 Perfetto Trace、CSV 基线、CPU/内存数据和优化对照。
+- 尚未生成并验证 FP16 EdgeFace 模型。
+- 尚未执行 B0/M1/S1/C1/A1/T1/T2/T4 的优化前后对照。
 
 ## 已知限制
 
 - 只处理单张人脸的活体和识别流程。
 - 模型预处理和阈值只在小样本课程数据上验证，不能声称具有生产级准确率。
 - 0.6.0 的双进程和系统机制代码已实现，但未经运行时验收，不能据此声称性能已改善。
+- FP16 和最新帧策略只完成代码与工具，不能据此声称一定更快或精度不降。
 - 模型再分发前仍需按第三方许可和课程要求复核。
 
 ## 文档
@@ -214,6 +221,8 @@ app/src/main/java/com/swu/os/facelite/
 - `docs/week5-week6-plan.md`：操作系统机制和性能基线计划
 - `docs/week5-week6-implementation.md`：第 5-6 周代码实现记录
 - `docs/io-event-chain.md`：摄像头 I/O、Binder 和推理事件链
+- `docs/week7-optimization.md`：第 7 周优化实现说明
+- `docs/optimization-matrix.md`：第 7 周实验矩阵
 - `docs/contributions.md`：成员分工、模块和 commit 对应
 - `docs/project-master-plan.md`：总计划和任务状态
 - `THIRD_PARTY_NOTICES.md`：第三方许可说明
