@@ -48,7 +48,7 @@
 账号登录/注册与相机生命周期修复：
 
 - 贡献成员：zzl0407
-- 源 commit：`f28e522`
+- 源 commit：`0ba5ef4`
 - 验证证据：`:app:assembleDebug` 与 `:app:testDebugUnitTest` 通过；0.7.0 真机登录页、首次注册持久化、免登录进入主界面通过；10 次快速返回/重进均进入 MainActivity；修复前相机事件为 CONNECT 后立即 DISCONNECT，修复后最新事件为 CONNECT。
 
 ## 开发辅助身份说明
