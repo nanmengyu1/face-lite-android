@@ -72,7 +72,7 @@
 | 8 | 最终 APK、完整工程和 README | [ ] | 0.7.0 Debug APK 已在 vivo V2055A 安装并完成启动、单/双进程、旋转和前后台回归 | 最终 Release 版本、完整复测和文档复核 |
 | 8 | Word 实验报告 | [ ] | 未开始 | 按本计划结构整理已有证据，不补造数据 |
 | 8 | PPT、分工贡献和现场演示 | [ ] | 未开始 | 15-20 页 PPT、8-10 分钟汇报和现场操作 |
-| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已新增 E024 和每次命令调用前强制执行的前置检查，要求重新阅读完整 `pwsh.exe` 路径 | 无 |
+| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已持续记录 E024-E032 等路径错误，并强制执行每次命令调用前的前置检查 | 无 |
 | 维护 | 保留功能的结构简化与界面重设计 | [x] | 主界面改为无品牌蓝白界面；状态使用阴影文字；底部为浅蓝白图标面板；检测框改白色；注册/删除/运行配置弹窗使用浅色圆角和深蓝文字；`bc47478` 后单测、编译和 Lint 通过；用户已确认最终真机验证通过 | 受控优化性能和 FP16 精度仍未测量 |
 
 当前遗留小问题（不影响第 5–6 周验收）：
@@ -406,6 +406,7 @@ experiments/
 | 2026-12-13 | 重新设计蓝色相机界面和操作面板 | 新增 FaceLite 品牌区、`LOCAL AI` 徽标、蓝色渐变状态卡、圆角底部控制面板、四个矢量图标按钮和胶囊流程提示；主操作使用蓝色渐变，识别暂停态使用蓝色高亮，删除保留低饱和红色；检测框和关键点改为蓝色/青色；新增 E027/E028/E029，代码提交 `ed4b581`，PR #4 描述已同步 | 当前 `adb devices -l` 无设备且本机无可用 AVD，新版界面真机截图和触控视觉复核未执行；PR mergeable 状态在最新 push 后等待 GitHub 重算 | `testDebugUnitTest`、`assembleDebug` 成功；SDK Lint `No issues found`、退出码 0；PR head 为 `e7f3bca` |
 | 2026-12-13 | 调整为蓝白主视觉并修复弹窗文字对比度 | 移除界面品牌区；状态改为纯阴影文字；底部控制台改为浅蓝白玻璃面板；识别框改为白色；注册、删除、状态和运行配置弹窗改为 Light Dialog 圆角主题；输入文字、提示和光标显式设为深蓝/蓝色；新增 E030；本地提交 `bc47478` | 按用户要求暂不推送、不更新 PR；最终输入框和全部弹窗截图因设备再次断开未完成 | `testDebugUnitTest`、`assembleDebug` 成功；SDK Lint `No issues found`；注册弹窗和主界面已在中间版本真机检查，最终输入框修复待复核 |
 | 2026-12-13 | 完成最终真机验证并同步 PR #4 | 用户确认真机验证通过；主界面、暂停态、注册、删除、状态和运行配置均验证；本地 `09609f2`、`bc47478`、`25342e9` 已通过 SSH 443 推送；远端分支由 `e7f3bca` 更新到 `25342e9`；新增 E031 | PR #4 仍为 Draft；完整 Gradle Lint、FP16 和受控性能实验仍未完成 | `git push ssh://git@ssh.github.com:443/...` 成功；`testDebugUnitTest`、`assembleDebug`、SDK Lint 通过；PR https://github.com/nanmengyu1/face-lite-android/pull/4 |
+| 2026-12-14 | 编写初学者项目详解并记录 Shell 错误 | 读取 README、总计划和核心源码，形成项目架构、三模型、进程线程、背压、实验和学习路线说明；新增 E032，记录只读源码命令误入 `cmd` 后使用完整路径重试成功 | 仅文档记录；未修改业务代码；完整 Gradle Lint、FP16 和受控实验仍未完成 | 完整 PowerShell 重跑成功读取 `FacePipeline.kt`、`RuntimeSettings.kt`、`FramePolicyInferenceClient.kt`、`InferenceRuntime.kt`、客户端、模型加载、模板存储和遥测源码 |
 
 ## 十四、后续更新规则
 
