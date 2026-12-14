@@ -24,14 +24,18 @@ object ProductBackupManager {
         )
         directory.mkdirs()
         val target = File(directory, FILE_NAME)
+        target.writeText(buildJson(context))
+        return target
+    }
+
+    fun buildJson(context: Context): String {
         val payload = JSONObject().apply {
             put("schemaVersion", SCHEMA_VERSION)
             put("appVersion", appVersion(context))
             put("exportedAt", System.currentTimeMillis())
             put("stores", encodeStores(context))
         }
-        target.writeText(payload.toString(2))
-        return target
+        return payload.toString(2)
     }
 
     fun restore(context: Context): Boolean {
@@ -40,8 +44,12 @@ object ProductBackupManager {
             FILE_NAME,
         )
         if (!file.exists()) return false
-        return runCatching {
-            val payload = JSONObject(file.readText())
+        return restoreJson(context, file.readText())
+    }
+
+    fun restoreJson(context: Context, json: String): Boolean =
+        runCatching {
+            val payload = JSONObject(json)
             require(payload.getInt("schemaVersion") == SCHEMA_VERSION)
             val stores = payload.getJSONObject("stores")
             PREF_NAMES.forEach { name ->
@@ -50,7 +58,6 @@ object ProductBackupManager {
             }
             true
         }.getOrDefault(false)
-    }
 
     fun backupPath(context: Context): String = File(
         File(context.getExternalFilesDir(null) ?: context.filesDir, "backups"),

@@ -8,6 +8,9 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,7 +18,9 @@ import android.os.Process
 import android.os.SystemClock
 import android.os.Trace
 import android.text.InputType
+import android.util.TypedValue
 import android.util.Size
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
@@ -38,8 +43,11 @@ import androidx.core.content.ContextCompat
 import com.swu.os.facelite.account.AccountStore
 import com.swu.os.facelite.account.AppOnboardingStore
 import com.swu.os.facelite.account.ProductBackupManager
+import com.swu.os.facelite.account.ProductSettings
+import com.swu.os.facelite.account.ProductSettingsStore
 import com.swu.os.facelite.account.SensitiveData
 import com.swu.os.facelite.camera.RgbaBitmapConverter
+import com.swu.os.facelite.diagnostics.DiagnosticsExporter
 import com.swu.os.facelite.history.RecognitionHistoryStore
 import com.swu.os.facelite.history.RecognitionRecord
 import com.swu.os.facelite.ipc.FrameRequest
@@ -102,6 +110,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var profileVersion: TextView
     private lateinit var recognizeButton: Button
     private lateinit var settings: RuntimeSettings
+    private lateinit var productSettings: ProductSettings
     private lateinit var telemetryWriter: TelemetryCsvWriter
     private var accountName = ""
     private var accountId = ""
@@ -164,6 +173,53 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val createBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        controlExecutor.execute {
+            val result = runCatching {
+                val output = contentResolver.openOutputStream(uri)
+                    ?: error("无法打开目标文件")
+                output.bufferedWriter().use { writer ->
+                    writer.write(ProductBackupManager.buildJson(this))
+                }
+            }
+            runOnUiThread {
+                if (!destroyed) {
+                    result.onSuccess { toastOnUi("备份已保存") }
+                        .onFailure { toastOnUi("备份失败：${it.message}") }
+                }
+            }
+        }
+    }
+
+    private val restoreBackupLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        controlExecutor.execute {
+            val restored = runCatching {
+                val text = contentResolver.openInputStream(uri)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                    ?: return@runCatching false
+                ProductBackupManager.restoreJson(this, text)
+            }.getOrDefault(false)
+            runOnUiThread {
+                if (!destroyed) {
+                    if (restored) {
+                        toastOnUi("恢复成功，请重新登录")
+                        startActivity(Intent(this, LoginActivity::class.java))
+                        finish()
+                    } else {
+                        toastOnUi("备份文件无效或版本不兼容")
+                    }
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         accountName = intent?.getStringExtra(AccountStore.EXTRA_ACCOUNT_NAME).orEmpty().trim()
@@ -195,12 +251,14 @@ class MainActivity : ComponentActivity() {
             ?: ""
 
         settings = loadIntentSettings(intent)
+        productSettings = ProductSettingsStore.load(this)
         RuntimeSettingsStore.save(this, settings)
         telemetryWriter = TelemetryCsvWriter(this)
         window.statusBarColor = Color.rgb(7, 19, 35)
         window.navigationBarColor = Color.rgb(7, 19, 35)
         setContentView(R.layout.activity_main)
         bindInterface()
+        applyProductDisplaySettings()
         initializeInferenceClient()
         onBackPressedDispatcher.addCallback(
             this,
@@ -217,6 +275,25 @@ class MainActivity : ComponentActivity() {
         )
         showScreen(Screen.HOME)
         showOnboardingIfNeeded()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (accountId.isEmpty()) return
+        val elapsedMs = ProductSettingsStore.consumeBackgroundElapsedMs(this)
+        val lockMinutes = productSettings.autoRelockMinutes
+        if (lockMinutes > 0 && elapsedMs >= lockMinutes * 60_000L) {
+            AccountStore.clearRemembered(this)
+            startActivity(Intent(this, LoginActivity::class.java))
+            finish()
+        }
+    }
+
+    override fun onStop() {
+        if (accountId.isNotEmpty() && !isFinishing) {
+            ProductSettingsStore.markBackground(this)
+        }
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -336,6 +413,12 @@ class MainActivity : ComponentActivity() {
             overlayView.update(0, 0, emptyList(), emptyList())
             ensureCameraPermission()
         }
+    }
+
+    private fun applyProductDisplaySettings() {
+        val scale = productSettings.resultTextScale
+        statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f * scale)
+        overlayView.setLabelScale(scale)
     }
 
     private fun initializeInferenceClient() {
@@ -644,6 +727,7 @@ class MainActivity : ComponentActivity() {
             ),
         )
         pendingPerson = null
+        feedbackSuccess()
     }
 
     private fun recordRecognitions(result: InferenceResponse) {
@@ -674,6 +758,20 @@ class MainActivity : ComponentActivity() {
                             result.faceLabels.any { it == "已识别：$name" },
                     )
                 }
+                feedbackSuccess()
+            }
+        }
+    }
+
+    private fun feedbackSuccess() {
+        if (!productSettings.feedbackEnabled || destroyed) return
+        runOnUiThread {
+            if (destroyed) return@runOnUiThread
+            window.decorView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            runCatching {
+                val tone = ToneGenerator(AudioManager.STREAM_NOTIFICATION, 35)
+                tone.startTone(ToneGenerator.TONE_PROP_BEEP, 80)
+                Handler(Looper.getMainLooper()).postDelayed({ tone.release() }, 140)
             }
         }
     }
@@ -897,24 +995,99 @@ class MainActivity : ComponentActivity() {
 
     private fun showSettingsDialog() {
         val items = arrayOf(
+            "自动重新验证（${productSettings.autoRelockMinutes} 分钟）",
+            "声音与震动反馈：${if (productSettings.feedbackEnabled) "开" else "关"}",
+            "识别文字大小",
             "修改密码",
+            "隐私说明",
             "清空识别记录",
             "清空当前账号人员库",
-            "运行配置",
-            "恢复默认运行配置",
+            "高级运行配置",
+            "恢复默认设置",
         )
         createDialogBuilder()
             .setTitle("设置")
             .setItems(items) { _, which ->
                 when (which) {
-                    0 -> showChangePasswordDialog()
-                    1 -> confirmClearHistory()
-                    2 -> confirmClearPeople()
-                    3 -> showRuntimeConfigDialog()
-                    4 -> confirmResetRuntimeSettings()
+                    0 -> showAutoRelockDialog()
+                    1 -> showFeedbackDialog()
+                    2 -> showTextScaleDialog()
+                    3 -> showChangePasswordDialog()
+                    4 -> showPrivacyDialog()
+                    5 -> confirmClearHistory()
+                    6 -> confirmClearPeople()
+                    7 -> confirmAdvancedRuntimeConfig()
+                    8 -> confirmResetSettings()
                 }
             }
             .setNegativeButton("关闭", null)
+            .show()
+    }
+
+    private fun showAutoRelockDialog() {
+        val minutes = intArrayOf(0, 1, 5, 15, 30)
+        val labels = arrayOf("关闭", "1 分钟", "5 分钟", "15 分钟", "30 分钟")
+        var selected = minutes.indexOf(productSettings.autoRelockMinutes).coerceAtLeast(0)
+        createDialogBuilder()
+            .setTitle("自动重新验证")
+            .setSingleChoiceItems(labels, selected) { _, index -> selected = index }
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存") { _, _ ->
+                productSettings = productSettings.copy(
+                    autoRelockMinutes = minutes[selected],
+                ).normalized()
+                ProductSettingsStore.save(this, productSettings)
+                toastOnUi("自动重新验证已更新")
+            }
+            .show()
+    }
+
+    private fun showFeedbackDialog() {
+        val labels = arrayOf("开启", "关闭")
+        val selected = if (productSettings.feedbackEnabled) 0 else 1
+        createDialogBuilder()
+            .setTitle("声音与震动反馈")
+            .setSingleChoiceItems(labels, selected) { _, index ->
+                productSettings = productSettings.copy(feedbackEnabled = index == 0)
+                ProductSettingsStore.save(this, productSettings)
+                toastOnUi("反馈设置已更新")
+            }
+            .setPositiveButton("关闭", null)
+            .show()
+    }
+
+    private fun showTextScaleDialog() {
+        val scales = floatArrayOf(1f, 1.2f, 1.4f)
+        val labels = arrayOf("标准", "大", "特大")
+        var selected = scales.indexOfFirst {
+            kotlin.math.abs(it - productSettings.resultTextScale) < 0.05f
+        }.coerceAtLeast(0)
+        createDialogBuilder()
+            .setTitle("识别文字大小")
+            .setSingleChoiceItems(labels, selected) { _, index -> selected = index }
+            .setNegativeButton("取消", null)
+            .setPositiveButton("保存") { _, _ ->
+                productSettings = productSettings.copy(resultTextScale = scales[selected])
+                ProductSettingsStore.save(this, productSettings)
+                applyProductDisplaySettings()
+                toastOnUi("文字大小已更新")
+            }
+            .show()
+    }
+
+    private fun showPrivacyDialog() {
+        createDialogBuilder()
+            .setTitle("隐私说明")
+            .setMessage(
+                "FaceLite 在本机离线运行。\n\n" +
+                    "• 账号密码使用加盐哈希保存，不保存明文。\n" +
+                    "• 人脸只保存 512 维特征，不保存注册照片。\n" +
+                    "• 人员资料和识别记录归属于当前账号。\n" +
+                    "• 不请求网络，不上传任何数据。\n" +
+                    "• 可在设置中清空记录、人员库或恢复默认设置。\n" +
+                    "• 备份文件由用户自行选择保存位置。",
+            )
+            .setPositiveButton("关闭", null)
             .show()
     }
 
@@ -987,12 +1160,23 @@ class MainActivity : ComponentActivity() {
             .show()
     }
 
-    private fun confirmResetRuntimeSettings() {
+    private fun confirmAdvancedRuntimeConfig() {
         createDialogBuilder()
-            .setTitle("恢复默认运行配置")
-            .setMessage("将恢复单进程、2 线程、有界队列和 FP32 模型。")
+            .setTitle("高级运行配置")
+            .setMessage("高级设置会改变进程模式、线程、队列、背压和模型变体，仅建议实验或维护人员修改。")
+            .setNegativeButton("取消", null)
+            .setPositiveButton("继续进入") { _, _ -> showRuntimeConfigDialog() }
+            .show()
+    }
+
+    private fun confirmResetSettings() {
+        createDialogBuilder()
+            .setTitle("恢复默认设置")
+            .setMessage("将恢复普通设置和运行配置，不删除账号、人员库和识别记录。")
             .setNegativeButton("取消", null)
             .setPositiveButton("恢复默认") { _, _ ->
+                productSettings = ProductSettings()
+                ProductSettingsStore.save(this, productSettings)
                 RuntimeSettingsStore.save(this, RuntimeSettings())
                 toastOnUi("已恢复默认配置")
                 recreate()
@@ -1127,33 +1311,11 @@ class MainActivity : ComponentActivity() {
     private fun showBackupDialog() {
         createDialogBuilder()
             .setTitle("备份与恢复")
-            .setItems(arrayOf("导出本地备份", "从本地备份恢复")) { _, which ->
+            .setItems(arrayOf("导出备份文件", "从备份文件恢复")) { _, which ->
                 if (which == 0) {
-                    controlExecutor.execute {
-                        val result = runCatching { ProductBackupManager.export(this) }
-                        runOnUiThread {
-                            if (destroyed) return@runOnUiThread
-                            result.onSuccess { file ->
-                                toastOnUi("已导出：${file.absolutePath}")
-                            }.onFailure {
-                                toastOnUi("导出失败：${it.message}")
-                            }
-                        }
-                    }
+                    createBackupLauncher.launch("face-lite-backup.json")
                 } else {
-                    controlExecutor.execute {
-                        val restored = ProductBackupManager.restore(this)
-                        runOnUiThread {
-                            if (destroyed) return@runOnUiThread
-                            if (restored) {
-                                toastOnUi("恢复成功，请重新登录")
-                                startActivity(Intent(this, LoginActivity::class.java))
-                                finish()
-                            } else {
-                                toastOnUi("未找到有效备份")
-                            }
-                        }
-                    }
+                    restoreBackupLauncher.launch(arrayOf("application/json", "text/plain"))
                 }
             }
             .setNegativeButton("取消", null)
@@ -1232,6 +1394,28 @@ class MainActivity : ComponentActivity() {
         dialog = createDialogBuilder()
             .setTitle("系统运行状态")
             .setView(content)
+            .setNegativeButton("导出诊断") { _, _ ->
+                val currentSettings = settings
+                controlExecutor.execute {
+                    val result = runCatching {
+                        DiagnosticsExporter.export(
+                            context = this,
+                            settings = currentSettings,
+                            statusJson = inferenceClient?.statusJson(),
+                            peopleCount = PersonStore.all(this, accountId).size,
+                            historyCount = RecognitionHistoryStore.all(this, accountId).size,
+                        )
+                    }
+                    runOnUiThread {
+                        if (destroyed) return@runOnUiThread
+                        result.onSuccess { file ->
+                            toastOnUi("诊断已导出：${file.absolutePath}")
+                        }.onFailure {
+                            toastOnUi("诊断导出失败：${it.message}")
+                        }
+                    }
+                }
+            }
             .setNeutralButton("运行配置") { _, _ -> showRuntimeConfigDialog() }
             .setPositiveButton("关闭", null)
             .create()

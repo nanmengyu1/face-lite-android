@@ -50,6 +50,11 @@ class DetectionOverlayView @JvmOverloads constructor(
         invalidate()
     }
 
+    fun setLabelScale(scale: Float) {
+        labelPaint.textSize = dp(15f * scale.coerceIn(1f, 1.5f))
+        invalidate()
+    }
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (imageWidth <= 0 || imageHeight <= 0) return
