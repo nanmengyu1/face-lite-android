@@ -9,6 +9,7 @@ interface IInferenceService {
         boolean runHeavyStage,
         boolean recognize,
         String registrationName,
+        String ownerAccountId,
         long frameArrivedNs,
         long binderSentNs,
         IInferenceCallback callback
@@ -16,8 +17,8 @@ interface IInferenceService {
 
     void cancel(long requestId);
     String getStatusJson();
-    String listTemplateNamesJson();
-    boolean deleteTemplate(String name);
+    String listTemplateNamesJson(String ownerAccountId);
+    boolean deleteTemplate(String ownerAccountId, String name);
     boolean reconfigure(
         int threadCount,
         int queueCapacity,

@@ -53,12 +53,13 @@ class LocalInferenceClient(
         return accepted
     }
 
-    override fun templateNames(): List<String> {
-        val array = JSONArray(runtime.templateNamesJson())
+    override fun templateNames(ownerAccountId: String): List<String> {
+        val array = JSONArray(runtime.templateNamesJson(ownerAccountId))
         return List(array.length()) { index -> array.getString(index) }
     }
 
-    override fun deleteTemplate(name: String): Boolean = runtime.deleteTemplate(name)
+    override fun deleteTemplate(ownerAccountId: String, name: String): Boolean =
+        runtime.deleteTemplate(ownerAccountId, name)
 
     override fun statusJson(): String {
         val serviceStatus = JSONObject(runtime.statusJson())

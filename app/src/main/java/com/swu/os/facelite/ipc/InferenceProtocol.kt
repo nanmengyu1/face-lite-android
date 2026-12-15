@@ -13,6 +13,7 @@ data class FrameRequest(
     val runHeavyStage: Boolean,
     val recognize: Boolean,
     val registrationName: String?,
+    val ownerAccountId: String,
     val frameArrivedNs: Long,
     val binderSentNs: Long = 0L,
 )
@@ -22,12 +23,15 @@ data class InferenceResponse(
     val imageWidth: Int,
     val imageHeight: Int,
     val faces: List<FaceDetection>,
+    val faceLabels: List<String> = emptyList(),
     val livenessRealProbability: Float?,
     val livenessClassIndex: Int?,
     val livenessStable: Boolean?,
     val identityName: String?,
     val identitySimilarity: Float?,
     val registeredName: String?,
+    val enrollmentQualityScore: Int? = null,
+    val registrationRejected: Boolean = false,
     val detectionMs: Long,
     val livenessMs: Long,
     val recognitionMs: Long,
@@ -146,12 +150,17 @@ object InferenceJson {
                 })
             }
         })
+        put("faceLabels", JSONArray().apply {
+            result.faceLabels.forEach(::put)
+        })
         putNullable("livenessRealProbability", result.livenessRealProbability)
         putNullable("livenessClassIndex", result.livenessClassIndex)
         putNullable("livenessStable", result.livenessStable)
         putNullable("identityName", result.identityName)
         putNullable("identitySimilarity", result.identitySimilarity)
         putNullable("registeredName", result.registeredName)
+        putNullable("enrollmentQualityScore", result.enrollmentQualityScore)
+        put("registrationRejected", result.registrationRejected)
         put("detectionMs", result.detectionMs)
         put("livenessMs", result.livenessMs)
         put("recognitionMs", result.recognitionMs)
@@ -192,17 +201,22 @@ object InferenceJson {
                 landmarks = landmarks,
             )
         }
+        val labelArray = value.optJSONArray("faceLabels") ?: JSONArray()
+        val faceLabels = List(labelArray.length()) { index -> labelArray.optString(index) }
         InferenceResponse(
             requestId = value.getLong("requestId"),
             imageWidth = value.getInt("imageWidth"),
             imageHeight = value.getInt("imageHeight"),
             faces = faces,
+            faceLabels = faceLabels,
             livenessRealProbability = value.optNullableFloat("livenessRealProbability"),
             livenessClassIndex = value.optNullableInt("livenessClassIndex"),
             livenessStable = value.optNullableBoolean("livenessStable"),
             identityName = value.optNullableString("identityName"),
             identitySimilarity = value.optNullableFloat("identitySimilarity"),
             registeredName = value.optNullableString("registeredName"),
+            enrollmentQualityScore = value.optNullableInt("enrollmentQualityScore"),
+            registrationRejected = value.optBoolean("registrationRejected", false),
             detectionMs = value.getLong("detectionMs"),
             livenessMs = value.getLong("livenessMs"),
             recognitionMs = value.getLong("recognitionMs"),
@@ -239,12 +253,15 @@ object InferenceJson {
         imageWidth = result.imageWidth,
         imageHeight = result.imageHeight,
         faces = result.faces,
+        faceLabels = result.faceLabels,
         livenessRealProbability = result.liveness?.realProbability,
         livenessClassIndex = result.liveness?.classIndex,
         livenessStable = result.livenessStable,
         identityName = result.match?.name,
         identitySimilarity = result.match?.similarity,
         registeredName = result.registeredName,
+        enrollmentQualityScore = result.enrollmentQualityScore,
+        registrationRejected = result.registrationRejected,
         detectionMs = result.detectionMs,
         livenessMs = result.livenessMs,
         recognitionMs = result.recognitionMs,

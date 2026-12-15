@@ -28,4 +28,20 @@ class IdentityMatcherTest {
         )
         assertNull(result)
     }
+
+    @Test
+    fun matchesBestTemplateWhenPersonHasMultipleTemplates() {
+        val result = IdentityMatcher.match(
+            floatArrayOf(1f, 0f, 0f),
+            listOf(
+                StoredEmbedding("张三", floatArrayOf(0f, 1f, 0f)),
+                StoredEmbedding("张三", floatArrayOf(0.98f, 0.1f, 0f)),
+                StoredEmbedding("李四", floatArrayOf(0.2f, 0.98f, 0f)),
+            ),
+            threshold = 0.8f,
+        )
+
+        assertEquals("张三", result?.name)
+        assertEquals(0.99f, result?.similarity ?: 0f, 0.02f)
+    }
 }

@@ -1,6 +1,6 @@
 # FaceLite 综合实验总计划书
 
-更新日期：2026-12-11
+更新日期：2026-12-15
 
 ## 一、文档用途
 
@@ -73,7 +73,9 @@
 | 8 | Word 实验报告 | [ ] | 未开始 | 按本计划结构整理已有证据，不补造数据 |
 | 8 | PPT、分工贡献和现场演示 | [ ] | 未开始 | 15-20 页 PPT、8-10 分钟汇报和现场操作 |
 | 附加 | 账号登录/注册与免登录 | [x] | 新增 `LoginActivity` 与 `AccountStore`；姓名/身份证号/手机号注册、登录校验、本机持久化与首次注册/登录后免登录；状态页可切换账号 | 账号信息仅存本机，未接入服务端账号体系；最终真机截图因设备断开未补 |
-| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 已新增 E024 和每次命令调用前强制执行的前置检查，要求重新阅读完整 `pwsh.exe` 路径 | 无 |
+| 产品改版 | 登录后四入口：主页、信息录入、检测、我的 | [x] | V3 本地代码完成并升级至 0.9.0：主页改为可滚动仪表盘，直接展示人员库、录入质量、7 天趋势图、批量导入和备份入口；底部为横向四项导航并带选中态；完成多模板、质量评分、管理员全路径权限、加密本地存储、跨设备密码加密备份、CSV 批量导入、中英文主要界面资源和主入口不导出；已推送并创建 Draft PR #6 | 未执行完整真机回归（多账号角色切换、真实备份跨设备恢复、V3 注册后识别全链路）；复杂诊断弹窗/Toast 仍以中文为主；PR #6 尚未合并 |
+| 诊断 | 0.9.0 注册后检测显示“未注册” | [ ] | 已确认模板存在且账号一致；当前日志为 1 张脸、活体通过、匹配为空，说明相似度低于 0.45；旧模板在 0.8.0 上的历史相似度为 0.56–0.91 | 需要用户在正常距离、避免镜片反光条件下重新录入 1–3 张模板；后续可把“无模板”和“相似度不足”拆成不同提示并显示相似度 | `run-as` 读取 `face_templates_v1.xml`：key 为当前账号 `d7a6...::南`；模板 2048 bytes/512 floats、norm=1.0；`runs.csv` 当前 `faces=1,liveness_stable=true,identity_name=空`；新增 E050、E051 |
+| 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 持续记录 E024-E032、E036-E046 等路径与跨平台命令错误 | 无 |
 | 维护 | 保留功能的结构简化与界面重设计 | [x] | 主界面改为无品牌蓝白界面；状态使用阴影文字；底部为浅蓝白图标面板；检测框改白色；注册/删除/运行配置弹窗使用浅色圆角和深蓝文字；`bc47478` 后单测、编译和 Lint 通过；用户已确认最终真机验证通过 | 受控优化性能和 FP16 精度仍未测量 |
 
 当前遗留小问题（不影响第 5–6 周验收）：
@@ -407,7 +409,22 @@ experiments/
 | 2026-12-13 | 重新设计蓝色相机界面和操作面板 | 新增 FaceLite 品牌区、`LOCAL AI` 徽标、蓝色渐变状态卡、圆角底部控制面板、四个矢量图标按钮和胶囊流程提示；主操作使用蓝色渐变，识别暂停态使用蓝色高亮，删除保留低饱和红色；检测框和关键点改为蓝色/青色；新增 E027/E028/E029，代码提交 `ed4b581`，PR #4 描述已同步 | 当前 `adb devices -l` 无设备且本机无可用 AVD，新版界面真机截图和触控视觉复核未执行；PR mergeable 状态在最新 push 后等待 GitHub 重算 | `testDebugUnitTest`、`assembleDebug` 成功；SDK Lint `No issues found`、退出码 0；PR head 为 `e7f3bca` |
 | 2026-12-13 | 调整为蓝白主视觉并修复弹窗文字对比度 | 移除界面品牌区；状态改为纯阴影文字；底部控制台改为浅蓝白玻璃面板；识别框改为白色；注册、删除、状态和运行配置弹窗改为 Light Dialog 圆角主题；输入文字、提示和光标显式设为深蓝/蓝色；新增 E030；本地提交 `bc47478` | 按用户要求暂不推送、不更新 PR；最终输入框和全部弹窗截图因设备再次断开未完成 | `testDebugUnitTest`、`assembleDebug` 成功；SDK Lint `No issues found`；注册弹窗和主界面已在中间版本真机检查，最终输入框修复待复核 |
 | 2026-12-13 | 完成最终真机验证并同步 PR #4 | 用户确认真机验证通过；主界面、暂停态、注册、删除、状态和运行配置均验证；本地 `09609f2`、`bc47478`、`25342e9` 已通过 SSH 443 推送；远端分支由 `e7f3bca` 更新到 `25342e9`；新增 E031 | PR #4 仍为 Draft；完整 Gradle Lint、FP16 和受控性能实验仍未完成 | `git push ssh://git@ssh.github.com:443/...` 成功；`testDebugUnitTest`、`assembleDebug`、SDK Lint 通过；PR https://github.com/nanmengyu1/face-lite-android/pull/4 |
+| 2026-12-14 | 编写初学者项目详解并记录 Shell 错误 | 读取 README、总计划和核心源码，形成项目架构、三模型、进程线程、背压、实验和学习路线说明；新增 E032，记录只读源码命令误入 `cmd` 后使用完整路径重试成功 | 仅文档记录；未修改业务代码；完整 Gradle Lint、FP16 和受控实验仍未完成 | 完整 PowerShell 重跑成功读取 `FacePipeline.kt`、`RuntimeSettings.kt`、`FramePolicyInferenceClient.kt`、`InferenceRuntime.kt`、客户端、模型加载、模板存储和遥测源码 |
 | 2026-12-14 | 新增账号登录/注册并修复退出重进后相机冻结 | 启动先进入账号页，注册/登录校验姓名、身份证号、手机号并持久化；首次注册/登录后本机免登录，状态页可切换账号；修复旧 Activity `unbindAll()` 解绑新页面相机导致的预览冻结；用户真机确认注册后可直接登录、错误信息不会进入、正确信息正常登录 | 设备已断开，最终预览截图未补；账号数据仅存应用私有 SharedPreferences，未接入服务端 | `:app:assembleDebug`、`:app:testDebugUnitTest` 成功；0.7.0 安装后登录页、错误信息拒绝、正确登录、免登录进入主界面通过；10 次快速返回/重进均进入 MainActivity；修复前相机事件 CONNECT→DISCONNECT，修复后最新为 CONNECT；详见 `docs/account-login-verification.md` |
+| 2026-12-15 | 拉取远端账号登录功能并制定统一主界面计划 | 将 `origin/master` 的账号登录提交 `fc64b75` 合并到本地，解决总计划冲突并保留 E032；单元测试和 Debug 构建通过；完整计划写入 `docs/face-app-complete-plan.md`，定义登录后“信息录入 / 检测 / 是我的”三个入口、账号模板隔离、1:1 核验、页面、协议、数据、验收和分阶段实施；新增 E036 | 当前仅完成计划，尚未开发三个入口；合并提交 `917e247` 与本地记录尚未推送到远端；完整受控性能实验和 FP16 验证仍未完成 | `git merge origin/master`；冲突解决后 `:app:testDebugUnitTest :app:assembleDebug` 成功；`docs/face-app-complete-plan.md`；`AGENTS.md` E036 |
+| 2026-12-15 | 按用户澄清修订三入口计划 | 明确信息录入在现有识别界面上扩展人员注册字段；检测页无按钮，只显示人脸框和“已识别：姓名”；“我的”参照图片改为头像、姓名和多行菜单个人中心；补充人员库、账号隔离、多人识别、阶段表和验收清单；新增 E037 | 仍为计划阶段，尚未修改业务代码；完整 Gradle Lint、FP16 和受控性能实验未完成 | `docs/face-app-complete-plan.md` 已按最新需求重写；主计划状态表已同步 |
+| 2026-12-15 | 完成 FaceLite 产品化第一版全部代码 | 新增 PBKDF2 密码哈希、旧账号迁移、连续失败锁定、修改密码；按账号隔离人脸模板；新增人员档案、搜索、详情、删除、识别记录、CSV 导出、备份恢复、首次引导；主界面增加信息录入/检测/我的三入口；信息录入扩展六项注册资料；检测全屏无按钮并支持多人标签；我的页面含头像、统计和七项菜单；版本升级为 0.8.0；代码提交 `c8a7024`、`1769e57`；新增 E038-E040、E041-E043 | 按用户要求未做真机验证；批量操作、云端账号、正式加密数据库和生产级防伪未实现；完整 Gradle Lint、FP16 和受控性能实验仍未完成 | `:app:testDebugUnitTest`、`:app:assembleDebug` 成功；SDK Lint `No issues found`、退出码 0；新增密码与脱敏单元测试均通过 |
+| 2026-12-15 | 补齐 V2 合格产品功能 | 新增普通设置持久化：自动重新验证时间、声音与震动、识别文字大小、隐私说明、高级设置确认、恢复全部默认设置；备份恢复改用系统文件选择器；运行状态增加诊断 JSON 导出；新增 E044；代码提交 `2f40580` | 按用户要求不执行真机验证；V3 增强项和课程性能实验仍未完成 | `:app:testDebugUnitTest`、`:app:assembleDebug` 成功；SDK Lint `No issues found`、退出码 0 |
+| 2026-12-15 | 记录最终核对命令错误 | 新增 E045，记录最终 Git/APK 核对时错误 `shell` 路径并完整路径重跑成功 | 仅错误记录，无代码变化 | 完整 PowerShell 重跑返回 `master ahead 9`、最新提交 `18f0a82` 和 APK 文件信息 |
+| 2026-12-15 | 开始 0.8.0 真机验证并记录设备阻塞 | 完整 PowerShell 检查确认 vivo V2055A 在线；设备处于 Asleep 且 Keyguard 显示中，当前安装版本仍为 0.7.0；新增 E046 | 需用户解锁并保持亮屏后才能安装 0.8.0 和执行真机验证 | `adb devices -l` 为 `device`；`dumpsys power` 为 `Asleep`；`dumpsys window policy` 为 `showing=true`；`dumpsys package` 为 0.7.0/versionCode 3 |
+| 2026-12-15 | 重做 V3 主页仪表盘与四项底部导航 | 主页改为可滚动仪表盘，直接显示人员数、平均录入质量、今日识别数、最近评分、7 天趋势图和人员库/批量导入/备份入口；底部固定为“主页、信息录入、检测、我的”四项横向导航，选中项带浅蓝背景；补齐运行状态、设置等个人中心图标蓝色标识 | V3 其余增强项和真机界面复核尚未完成；此次未提交、未推送、未更新 PR | `:app:assembleDebug` 成功退出码 0；`activity_main.xml`、`MainActivity.kt`、`strings.xml`、`bg_nav_item.xml` 已更新；新增命令误入 `cmd` 的错误待写入 `AGENTS.md` |
+| 2026-12-15 | 修复 V3 备份跨设备恢复与登录记忆隐私 | 新增 `BackupCrypto`，使用 PBKDF2-HMAC-SHA1 派生 AES-256-GCM 密钥加密备份；导出前解密本机 Keystore 值，恢复后按当前设备密钥重新加密；备份纳入 `product_settings_v1`；登录记忆只保留 `accountId` 并迁移旧明文键；记录 E047、E048 两次 Shell 选择错误 | 尚未做真机备份换机恢复；英文资源、管理员完整校验和 CSV 模板/测试仍待完成；未提交、未推送 | `:app:assembleDebug` 和 `:app:testDebugUnitTest` 均成功；新增 `BackupCryptoTest` 覆盖加解密往返、错误密码拒绝和短密码拒绝；完整 PowerShell 重跑退出码 0 |
+| 2026-12-15 | 补齐 V3 管理员权限与 CSV 批量导入基础 | 普通用户禁用删除人员/模板、清空记录与人员库、高级运行配置、批量导入和备份恢复；主页与个人中心显示管理员/普通用户；新增可单测的 `PeopleCsvParser`，支持 BOM、中英文表头、带引号字段和转义引号；新增 `docs/person-import-template.csv` | 多语言资源、版本号与 README 尚未更新；未做真机管理员切换验证；未提交、未推送 | `:app:testDebugUnitTest :app:assembleDebug` 成功；新增 `PeopleCsvParserTest` 3 项与多模板最高相似度测试均通过；完整 PowerShell 退出码 0 |
+| 2026-12-15 | 完成 V3 多语言资源、版本升级和主入口安全加固 | 新增 `values-en/strings.xml`，覆盖登录、主页仪表盘、四项底部导航、个人中心和主要按钮；`home_title` 改为“主页”；趋势图日期使用系统 Locale；版本升级为 `0.9.0`（versionCode 5）；`MainActivity` 改为不导出；README 更新四项导航与 V3 使用流程；修复新产生的本地化和数字格式 Lint 警告；记录 E049 | 英文覆盖主要产品界面，复杂诊断弹窗和 Toast 仍以中文为主；未做真机 V3 全流程验证；未提交、未推送 | `:app:testDebugUnitTest :app:assembleDebug` 成功；`:app:lintDebug` 首轮 0 errors / 54 warnings 并成功退出；完整 PowerShell 复测 |
+| 2026-12-15 | 完成 V3 静态验收并安装 0.9.0 真机核对主页 | 16 项单元测试全部通过；Debug APK 生成；Lint 0 errors、48 warnings；vivo V2055A 在线解锁并安装 0.9.0 成功；真机确认主页仪表盘、统计数据、趋势图、四项底部导航和选中态显示；个人中心可见管理员角色与蓝色设置/备份/帮助图标 | 完整真机回归未执行：普通账号权限切换、加密备份跨设备恢复、V3 注册后检测识别、删除与清空链路；测试期间用户同时操作设备，未继续干扰；未提交、未推送、未更新 PR | 单测 7 个测试类共 16 项、0 failures/0 errors；`:app:assembleDebug` 与 `:app:lintDebug` 退出码 0；APK `app/build/outputs/apk/debug/app-debug.apk` 79,119,349 bytes；`adb install -r` 返回 Success；主页截图 `experiments/screenshots/v3-home-dashboard.png` 204,465 bytes |
+| 2026-12-15 | 诊断 0.9.0 注册后检测仍显示“未注册” | 账号 ID 与模板 key 一致；模板可解码为 512 维归一化向量，norm=1.0；当前检测日志为 `faces=1,liveness_stable=true,identity_name=空`，因此失败发生在相似度阈值阶段；0.8.0 历史日志对同一模板的相似度为 0.558–0.913 | 当前只有一张 11:07 的旧模板，且截图中人物戴眼镜、距离很近并有镜片反光；新模板保存会带 `::timestamp`，但当前模板 key 没有，说明 0.9.0 尚未新增模板；可重新录入多张正常距离模板验证；界面把“低于阈值”误显示为“未注册” | `adb shell run-as` 读取模板 prefs 并校验 Base64；`runs.csv` 11:07 成功记录与 11:49 无匹配记录对比；诊断过程新增 E050、E051；仅文档更新，未修改业务代码 |
+| 2026-12-15 | 创建 V3 提交分支并准备 Pull Request | 从本地 `master` 创建 `codex/v3-product-enhancements`；提交 V3 代码、测试和文档 `e0753ea`；更新 `docs/contributions.md`，登记 `nanmengyu1`、模块、主要文件、源 commit 和验证证据；课程 PDF 保持未跟踪 | PR 尚未创建；完整真机 V3 回归和“未注册”提示拆分仍未完成 | V3 提交 `e0753ea`（31 files）；`docs/contributions.md`；暂存前 `git diff --cached --check` 通过；PDF 未加入提交 |
+| 2026-12-15 | 创建并登记 FaceLite 0.9.0 V3 Draft PR #6 | 推送 `codex/v3-product-enhancements` 到 `origin`；创建 Draft PR #6，目标 `master`，包含领先远端的 V1/V2/V3 产品化提交；更新 `docs/contributions.md` 的 PR 编号、源 commit 和验证证据；PR 描述已写入已验证项、未完成真机回归和“未注册”提示风险 | PR 为 Draft、OPEN、MERGEABLE，因审核要求当前 `mergeStateStatus=BLOCKED`；完整真机回归未执行；未合并、未推送 master | PR https://github.com/nanmengyu1/face-lite-android/pull/6；`gh pr view 6` 返回 `base=master`、`head=codex/v3-product-enhancements`、`isDraft=true`、`mergeable=MERGEABLE`、`reviewDecision=REVIEW_REQUIRED` |
 
 ## 十四、后续更新规则
 

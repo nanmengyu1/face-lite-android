@@ -18,6 +18,7 @@ class DetectionOverlayView @JvmOverloads constructor(
     private var imageWidth = 0
     private var imageHeight = 0
     private var faces: List<FaceDetection> = emptyList()
+    private var faceLabels: List<String> = emptyList()
 
     private val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
@@ -36,10 +37,21 @@ class DetectionOverlayView @JvmOverloads constructor(
         setShadowLayer(dp(5f), 0f, dp(2f), Color.BLACK)
     }
 
-    fun update(frameWidth: Int, frameHeight: Int, detections: List<FaceDetection>) {
+    fun update(
+        frameWidth: Int,
+        frameHeight: Int,
+        detections: List<FaceDetection>,
+        labels: List<String> = emptyList(),
+    ) {
         imageWidth = frameWidth
         imageHeight = frameHeight
         faces = detections
+        faceLabels = labels
+        invalidate()
+    }
+
+    fun setLabelScale(scale: Float) {
+        labelPaint.textSize = dp(15f * scale.coerceIn(1f, 1.5f))
         invalidate()
     }
 
@@ -54,7 +66,7 @@ class DetectionOverlayView @JvmOverloads constructor(
         val offsetX = (width - imageWidth * scale) / 2f
         val offsetY = (height - imageHeight * scale) / 2f
 
-        for (face in faces) {
+        for ((index, face) in faces.withIndex()) {
             val box = RectF(
                 offsetX + face.left * scale,
                 offsetY + face.top * scale,
@@ -63,7 +75,8 @@ class DetectionOverlayView @JvmOverloads constructor(
             )
             canvas.drawRect(box, boxPaint)
 
-            val label = "%.3f".format(face.score)
+            val label = faceLabels.getOrNull(index)?.takeIf { it.isNotBlank() }
+                ?: "%.3f".format(face.score)
             val labelBaseline = (box.top - dp(7f)).coerceAtLeast(labelPaint.textSize)
             canvas.drawText(
                 label,
