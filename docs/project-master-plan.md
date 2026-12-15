@@ -73,7 +73,7 @@
 | 8 | Word 实验报告 | [ ] | 未开始 | 按本计划结构整理已有证据，不补造数据 |
 | 8 | PPT、分工贡献和现场演示 | [ ] | 未开始 | 15-20 页 PPT、8-10 分钟汇报和现场操作 |
 | 附加 | 账号登录/注册与免登录 | [x] | 新增 `LoginActivity` 与 `AccountStore`；姓名/身份证号/手机号注册、登录校验、本机持久化与首次注册/登录后免登录；状态页可切换账号 | 账号信息仅存本机，未接入服务端账号体系；最终真机截图因设备断开未补 |
-| 产品改版 | 登录后四入口：主页、信息录入、检测、我的 | [x] | V3 本地代码完成并升级至 0.9.0：主页改为可滚动仪表盘，直接展示人员库、录入质量、7 天趋势图、批量导入和备份入口；底部为横向四项导航并带选中态；完成多模板、质量评分、管理员全路径权限、加密本地存储、跨设备密码加密备份、CSV 批量导入、中英文主要界面资源和主入口不导出；已推送并创建 Draft PR #6 | 未执行完整真机回归（多账号角色切换、真实备份跨设备恢复、V3 注册后识别全链路）；复杂诊断弹窗/Toast 仍以中文为主；PR #6 尚未合并 |
+| 产品改版 | 登录后四入口：主页、信息录入、检测、我的 | [x] | V3 本地代码完成并升级至 0.9.0：主页改为可滚动仪表盘，直接展示人员库、录入质量、7 天趋势图、批量导入和备份入口；底部为横向四项导航并带选中态；完成多模板、质量评分、管理员全路径权限、加密本地存储、跨设备密码加密备份、CSV 批量导入、中英文主要界面资源和主入口不导出；PR #6 已合并到 `master`，合并提交 `848965a` | 未执行完整真机回归（多账号角色切换、真实备份跨设备恢复、V3 注册后识别全链路）；复杂诊断弹窗/Toast 仍以中文为主；合并后仍需在后续修复中拆分“未注册/相似度不足”提示 |
 | 诊断 | 0.9.0 注册后检测显示“未注册” | [ ] | 已确认模板存在且账号一致；当前日志为 1 张脸、活体通过、匹配为空，说明相似度低于 0.45；旧模板在 0.8.0 上的历史相似度为 0.56–0.91 | 需要用户在正常距离、避免镜片反光条件下重新录入 1–3 张模板；后续可把“无模板”和“相似度不足”拆成不同提示并显示相似度 | `run-as` 读取 `face_templates_v1.xml`：key 为当前账号 `d7a6...::南`；模板 2048 bytes/512 floats、norm=1.0；`runs.csv` 当前 `faces=1,liveness_stable=true,identity_name=空`；新增 E050、E051 |
 | 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 持续记录 E024-E032、E036-E046 等路径与跨平台命令错误 | 无 |
 | 维护 | 保留功能的结构简化与界面重设计 | [x] | 主界面改为无品牌蓝白界面；状态使用阴影文字；底部为浅蓝白图标面板；检测框改白色；注册/删除/运行配置弹窗使用浅色圆角和深蓝文字；`bc47478` 后单测、编译和 Lint 通过；用户已确认最终真机验证通过 | 受控优化性能和 FP16 精度仍未测量 |
@@ -425,6 +425,7 @@ experiments/
 | 2026-12-15 | 诊断 0.9.0 注册后检测仍显示“未注册” | 账号 ID 与模板 key 一致；模板可解码为 512 维归一化向量，norm=1.0；当前检测日志为 `faces=1,liveness_stable=true,identity_name=空`，因此失败发生在相似度阈值阶段；0.8.0 历史日志对同一模板的相似度为 0.558–0.913 | 当前只有一张 11:07 的旧模板，且截图中人物戴眼镜、距离很近并有镜片反光；新模板保存会带 `::timestamp`，但当前模板 key 没有，说明 0.9.0 尚未新增模板；可重新录入多张正常距离模板验证；界面把“低于阈值”误显示为“未注册” | `adb shell run-as` 读取模板 prefs 并校验 Base64；`runs.csv` 11:07 成功记录与 11:49 无匹配记录对比；诊断过程新增 E050、E051；仅文档更新，未修改业务代码 |
 | 2026-12-15 | 创建 V3 提交分支并准备 Pull Request | 从本地 `master` 创建 `codex/v3-product-enhancements`；提交 V3 代码、测试和文档 `e0753ea`；更新 `docs/contributions.md`，登记 `nanmengyu1`、模块、主要文件、源 commit 和验证证据；课程 PDF 保持未跟踪 | PR 尚未创建；完整真机 V3 回归和“未注册”提示拆分仍未完成 | V3 提交 `e0753ea`（31 files）；`docs/contributions.md`；暂存前 `git diff --cached --check` 通过；PDF 未加入提交 |
 | 2026-12-15 | 创建并登记 FaceLite 0.9.0 V3 Draft PR #6 | 推送 `codex/v3-product-enhancements` 到 `origin`；创建 Draft PR #6，目标 `master`，包含领先远端的 V1/V2/V3 产品化提交；更新 `docs/contributions.md` 的 PR 编号、源 commit 和验证证据；PR 描述已写入已验证项、未完成真机回归和“未注册”提示风险 | PR 为 Draft、OPEN、MERGEABLE，因审核要求当前 `mergeStateStatus=BLOCKED`；完整真机回归未执行；未合并、未推送 master | PR https://github.com/nanmengyu1/face-lite-android/pull/6；`gh pr view 6` 返回 `base=master`、`head=codex/v3-product-enhancements`、`isDraft=true`、`mergeable=MERGEABLE`、`reviewDecision=REVIEW_REQUIRED` |
+| 2026-12-15 | 合并 FaceLite 0.9.0 V3 PR #6 到 master | PR #6 转为 Ready 后因分支审核策略阻止普通合并，按用户明确要求使用管理员权限合并；远端生成合并提交 `848965a`；本地 `master` 快进到 `origin/master`；PR 状态变为 MERGED；分工与总计划更新为已合并；课程 PDF 保持未跟踪 | 完整真机 V3 回归仍是后续工作；“未注册/相似度不足”提示拆分尚未实现 | `gh pr merge 6 --merge --admin` 退出码 0；`gh pr view 6` 返回 `state=MERGED`、`mergeCommit=848965a`；`git merge --ff-only origin/master` 后 `master...origin/master` 同步；`git status` 仅课程 PDF 未跟踪 |
 
 ## 十四、后续更新规则
 

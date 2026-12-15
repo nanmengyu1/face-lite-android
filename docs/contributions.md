@@ -27,7 +27,7 @@
 | PR | 分支与目标 | 贡献成员 | 负责模块 | 主要文件 | 源 commit | 验证证据 | 状态 |
 |---|---|---|---|---|---|---|---|
 | #4 | `codex/week7-optimization-and-stability` → `master` | `nanmengyu1` | 第 7 周模型/背压优化、实验工具、模型基础设施、XML UI、状态稳定化、蓝白无品牌界面、弹窗对比度修复、静态检查和真机回归 | `app/src/main/java/com/swu/os/facelite/`、`app/src/main/res/`、`scripts/`、`docs/` | `0abe34a`、`b22e1a9`、`3074ca0`、`a30a45f`、`09b3af5`、`ed4b581`、`bc47478` | 单元测试、Debug 构建、SDK Lint；用户确认最终主界面和全部弹窗真机验证通过 | Draft、OPEN、MERGEABLE |
-| [#6](https://github.com/nanmengyu1/face-lite-android/pull/6) | `codex/v3-product-enhancements` → `master` | `nanmengyu1` | V1/V2/V3 产品化汇总：四项底部导航、主页仪表盘、人员库、多模板匹配、录入质量评分、7 天趋势、管理员权限、CSV 批量导入、本地加密存储、跨设备密码加密备份、中英文主要界面、主入口安全加固 | `app/src/main/java/com/swu/os/facelite/`、`app/src/main/res/`、`app/src/test/`、`docs/`、`README.md`、`AGENTS.md` | `917e247`、`c8a7024`、`1769e57`、`2f40580`、`e0753ea`、`2e2feb1` | 16 项单元测试通过；`:app:assembleDebug` 成功；`:app:lintDebug` 0 errors / 48 warnings；vivo V2055A 安装 0.9.0 并核对主页仪表盘截图 | Draft、OPEN、MERGEABLE |
+| [#6](https://github.com/nanmengyu1/face-lite-android/pull/6) | `codex/v3-product-enhancements` → `master` | `nanmengyu1` | V1/V2/V3 产品化汇总：四项底部导航、主页仪表盘、人员库、多模板匹配、录入质量评分、7 天趋势、管理员权限、CSV 批量导入、本地加密存储、跨设备密码加密备份、中英文主要界面、主入口安全加固 | `app/src/main/java/com/swu/os/facelite/`、`app/src/main/res/`、`app/src/test/`、`docs/`、`README.md`、`AGENTS.md` | `917e247`、`c8a7024`、`1769e57`、`2f40580`、`e0753ea`、`2e2feb1`、`709d51e` | 16 项单元测试通过；`:app:assembleDebug` 成功；`:app:lintDebug` 0 errors / 48 warnings；vivo V2055A 安装 0.9.0 并核对主页仪表盘截图 | Merged（`848965a`） |
 
 ## 模块对应
 
@@ -100,6 +100,8 @@ c8a7024 feat: productize FaceLite with three-tab workspace
 2f40580 feat: complete V2 product settings and diagnostics
 e0753ea feat: complete V3 product enhancements and dashboard
 2e2feb1 docs: register V3 PR contributions
+709d51e docs: register V3 pull request #6
+848965a Merge pull request #6 from nanmengyu1/codex/v3-product-enhancements
 ```
 
 提交 `c8a7024`、`1769e57`、`2f40580` 完成 0.8.0 V1+V2 产品化；构建、单元测试和 SDK Lint 通过，按用户要求未执行真机验证。
