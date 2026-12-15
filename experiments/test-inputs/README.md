@@ -2,7 +2,7 @@
 
 ## NASA Apollo 11 Crew Portrait
 
-- File: `nasa-apollo11-crew-8903695.jpg`
+- Local file (not tracked in Git): `nasa-apollo11-crew-8903695.jpg`
 - NASA Image ID: `8903695`
 - Title: Saturn Apollo Program
 - Description: Official crew portrait of Apollo 11 astronauts Neil A. Armstrong, Michael Collins and Edwin E. "Buzz" Aldrin
@@ -16,6 +16,9 @@
 The image is an official NASA historical photograph. Use is subject to the
 current NASA Images and Media Usage Guidelines. NASA does not endorse this
 course project.
+
+The image file is retained only in the local workspace and is intentionally
+excluded from the remote Git repository.
 
 ## Intended Use
 

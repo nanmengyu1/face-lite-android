@@ -4,6 +4,8 @@
 
 当前版本为 `0.9.0`，实现 SCRFD、EdgeFace-XXS 和 MiniFASNetV2，支持单/双进程、AIDL、有界推理线程池、Semaphore、系统状态页、事件时间戳和设备端 CSV。V3 增强版本在 V2 基础上增加可滚动主页仪表盘、四项底部导航、每人最多 3 张人脸模板、录入质量评分、7 天识别趋势、管理员角色、CSV 批量导入、本地 AES-GCM 加密存储、密码加密备份恢复、中英文界面资源和更大的触控区域。
 
+远端 `master` 不跟踪 PNG、JPG 等栅格图片；实验截图和测试输入仅保存在本机 `experiments/` 目录，并由 `.gitignore` 排除。Android 应用图标使用矢量 XML 资源。
+
 完整计划和当前进度见：
 
 - `docs/project-master-plan.md`

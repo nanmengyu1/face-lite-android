@@ -15,5 +15,14 @@ __pycache__/
 .playwright-mcp/
 app/src/main/assets/models/*.onnx
 !app/src/main/assets/models/.gitkeep
-experiments/screenshots/*.png
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.heic
+*.avif
 experiments/screenshots/*.xml

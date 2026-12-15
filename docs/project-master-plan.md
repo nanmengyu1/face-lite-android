@@ -76,6 +76,7 @@
 | 产品改版 | 登录后四入口：主页、信息录入、检测、我的 | [x] | V3 本地代码完成并升级至 0.9.0：主页改为可滚动仪表盘，直接展示人员库、录入质量、7 天趋势图、批量导入和备份入口；底部为横向四项导航并带选中态；完成多模板、质量评分、管理员全路径权限、加密本地存储、跨设备密码加密备份、CSV 批量导入、中英文主要界面资源和主入口不导出；PR #6 已合并到 `master`，合并提交 `848965a` | 未执行完整真机回归（多账号角色切换、真实备份跨设备恢复、V3 注册后识别全链路）；复杂诊断弹窗/Toast 仍以中文为主；合并后仍需在后续修复中拆分“未注册/相似度不足”提示 |
 | 诊断 | 0.9.0 注册后检测显示“未注册” | [ ] | 已确认模板存在且账号一致；当前日志为 1 张脸、活体通过、匹配为空，说明相似度低于 0.45；旧模板在 0.8.0 上的历史相似度为 0.56–0.91 | 需要用户在正常距离、避免镜片反光条件下重新录入 1–3 张模板；后续可把“无模板”和“相似度不足”拆成不同提示并显示相似度 | `run-as` 读取 `face_templates_v1.xml`：key 为当前账号 `d7a6...::南`；模板 2048 bytes/512 floats、norm=1.0；`runs.csv` 当前 `faces=1,liveness_stable=true,identity_name=空`；新增 E050、E051 |
 | 规范 | PowerShell 调用错误记录维护 | [x] | `AGENTS.md` 持续记录 E024-E032、E036-E046 等路径与跨平台命令错误 | 无 |
+| 仓库规范 | 远端 master 不跟踪栅格图片 | [x] | 使用 `git rm --cached` 从当前 `master` 索引移除 11 张 JPG；本机截图和 NASA 测试图保留；`.gitignore` 排除 PNG、JPG、JPEG、WebP、GIF、BMP、TIFF、HEIC、AVIF | Git 历史中的旧提交仍保留图片对象；不要用 `git add -f` 强制提交图片 |
 | 维护 | 保留功能的结构简化与界面重设计 | [x] | 主界面改为无品牌蓝白界面；状态使用阴影文字；底部为浅蓝白图标面板；检测框改白色；注册/删除/运行配置弹窗使用浅色圆角和深蓝文字；`bc47478` 后单测、编译和 Lint 通过；用户已确认最终真机验证通过 | 受控优化性能和 FP16 精度仍未测量 |
 
 当前遗留小问题（不影响第 5–6 周验收）：
@@ -426,6 +427,7 @@ experiments/
 | 2026-12-15 | 创建 V3 提交分支并准备 Pull Request | 从本地 `master` 创建 `codex/v3-product-enhancements`；提交 V3 代码、测试和文档 `e0753ea`；更新 `docs/contributions.md`，登记 `nanmengyu1`、模块、主要文件、源 commit 和验证证据；课程 PDF 保持未跟踪 | PR 尚未创建；完整真机 V3 回归和“未注册”提示拆分仍未完成 | V3 提交 `e0753ea`（31 files）；`docs/contributions.md`；暂存前 `git diff --cached --check` 通过；PDF 未加入提交 |
 | 2026-12-15 | 创建并登记 FaceLite 0.9.0 V3 Draft PR #6 | 推送 `codex/v3-product-enhancements` 到 `origin`；创建 Draft PR #6，目标 `master`，包含领先远端的 V1/V2/V3 产品化提交；更新 `docs/contributions.md` 的 PR 编号、源 commit 和验证证据；PR 描述已写入已验证项、未完成真机回归和“未注册”提示风险 | PR 为 Draft、OPEN、MERGEABLE，因审核要求当前 `mergeStateStatus=BLOCKED`；完整真机回归未执行；未合并、未推送 master | PR https://github.com/nanmengyu1/face-lite-android/pull/6；`gh pr view 6` 返回 `base=master`、`head=codex/v3-product-enhancements`、`isDraft=true`、`mergeable=MERGEABLE`、`reviewDecision=REVIEW_REQUIRED` |
 | 2026-12-15 | 合并 FaceLite 0.9.0 V3 PR #6 到 master | PR #6 转为 Ready 后因分支审核策略阻止普通合并，按用户明确要求使用管理员权限合并；远端生成合并提交 `848965a`；本地 `master` 快进到 `origin/master`；PR 状态变为 MERGED；分工与总计划更新为已合并；课程 PDF 保持未跟踪 | 完整真机 V3 回归仍是后续工作；“未注册/相似度不足”提示拆分尚未实现 | `gh pr merge 6 --merge --admin` 退出码 0；`gh pr view 6` 返回 `state=MERGED`、`mergeCommit=848965a`；`git merge --ff-only origin/master` 后 `master...origin/master` 同步；`git status` 仅课程 PDF 未跟踪 |
+| 2026-12-15 | 从当前 master 文件树移除图片文件 | 使用 `git rm --cached` 移除 11 张已跟踪 JPG（实验截图和 NASA 测试图），本地原文件保留不删；更新 `.gitignore`、README 和测试输入说明，后续防止 PNG/JPG 等图片再次进入远端；验证 `git ls-files` 中图片文件数量为 0 | Git 历史旧提交中的图片对象未重写；如用户要求彻底清除历史，需要单独执行历史重写和强制推送；课程 PDF 继续不跟踪 | `git rm --cached` 保留本机 `04-multiface.jpg` 151,125 bytes 和 NASA 图 7,387,298 bytes；`git ls-files` 图片筛选为 0；`.gitignore` 已更新 |
 
 ## 十四、后续更新规则
 
