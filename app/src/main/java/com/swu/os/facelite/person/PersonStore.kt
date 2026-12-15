@@ -1,6 +1,7 @@
 package com.swu.os.facelite.person
 
 import android.content.Context
+import com.swu.os.facelite.security.LocalCrypto
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
@@ -16,6 +17,7 @@ data class PersonRecord(
     val note: String = "",
     val createdAt: Long,
     val updatedAt: Long,
+    val qualityScore: Int? = null,
 )
 
 object PersonStore {
@@ -61,10 +63,42 @@ object PersonStore {
         save(context, load(context).filterNot { it.ownerAccountId == ownerAccountId })
     }
 
+    fun importCsv(context: Context, ownerAccountId: String, csv: String): Int {
+        val rows = PeopleCsvParser.parse(csv)
+        var imported = 0
+        val now = System.currentTimeMillis()
+        rows.forEach { row ->
+            val personId = personIdFor(ownerAccountId, row.name)
+            val existing = find(context, ownerAccountId, personId)
+            upsert(
+                context,
+                PersonRecord(
+                    personId = personId,
+                    ownerAccountId = ownerAccountId,
+                    name = row.name,
+                    gender = row.gender,
+                    age = row.age,
+                    label = row.label,
+                    phone = row.phone,
+                    note = row.note,
+                    createdAt = existing?.createdAt ?: now,
+                    updatedAt = now,
+                    qualityScore = existing?.qualityScore,
+                ),
+            )
+            imported++
+        }
+        return imported
+    }
+
     private fun load(context: Context): List<PersonRecord> {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_RECORDS, null)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val stored = prefs.getString(KEY_RECORDS, null)
             ?: return emptyList()
+        val raw = LocalCrypto.decryptOrOriginal(stored)
+        if (!LocalCrypto.isEncrypted(stored)) {
+            prefs.edit().putString(KEY_RECORDS, LocalCrypto.encrypt(raw)).apply()
+        }
         return runCatching {
             val array = JSONArray(raw)
             List(array.length()) { index ->
@@ -80,6 +114,11 @@ object PersonStore {
                     note = item.optString("note"),
                     createdAt = item.optLong("createdAt"),
                     updatedAt = item.optLong("updatedAt"),
+                    qualityScore = if (item.has("qualityScore") && !item.isNull("qualityScore")) {
+                        item.getInt("qualityScore")
+                    } else {
+                        null
+                    },
                 )
             }
         }.getOrDefault(emptyList())
@@ -100,12 +139,13 @@ object PersonStore {
                     put("note", record.note)
                     put("createdAt", record.createdAt)
                     put("updatedAt", record.updatedAt)
+                    put("qualityScore", record.qualityScore ?: JSONObject.NULL)
                 },
             )
         }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_RECORDS, array.toString())
+            .putString(KEY_RECORDS, LocalCrypto.encrypt(array.toString()))
             .apply()
     }
 }

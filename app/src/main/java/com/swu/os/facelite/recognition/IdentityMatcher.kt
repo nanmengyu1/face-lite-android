@@ -30,4 +30,17 @@ object IdentityMatcher {
             .sortedByDescending { it.similarity }
             .firstOrNull { it.similarity >= threshold }
     }
+
+    fun match(
+        embedding: FloatArray,
+        templates: List<StoredEmbedding>,
+        threshold: Float,
+    ): IdentityMatch? {
+        return templates
+            .map { template ->
+                IdentityMatch(template.name, cosine(embedding, template.embedding))
+            }
+            .sortedByDescending { it.similarity }
+            .firstOrNull { it.similarity >= threshold }
+    }
 }

@@ -1,6 +1,7 @@
 package com.swu.os.facelite.account
 
 import android.content.Context
+import com.swu.os.facelite.security.LocalCrypto
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.MessageDigest
@@ -12,6 +13,7 @@ data class Account(
     val phone: String,
     val passwordSalt: String = "",
     val passwordHash: String = "",
+    val role: String = "USER",
 )
 
 object AccountStore {
@@ -27,6 +29,8 @@ object AccountStore {
     private const val MIN_PASSWORD_LENGTH = 4
     private const val MAX_LOGIN_FAILURES = 5
     private const val LOGIN_LOCK_MS = 60_000L
+    const val ROLE_ADMIN = "ADMIN"
+    const val ROLE_USER = "USER"
 
     enum class RegisterResult {
         SUCCESS,
@@ -44,6 +48,7 @@ object AccountStore {
         if (password.length < MIN_PASSWORD_LENGTH) return RegisterResult.INVALID_PASSWORD
         val normalizedId = normalizeId(idCard)
         val salt = PasswordHasher.newSalt()
+        val accounts = load(context).toMutableList()
         val account = Account(
             accountId = accountIdFor(normalizedId),
             name = name.trim(),
@@ -51,8 +56,8 @@ object AccountStore {
             phone = phone.trim(),
             passwordSalt = salt,
             passwordHash = PasswordHasher.hash(password, salt),
+            role = if (accounts.isEmpty()) ROLE_ADMIN else ROLE_USER,
         )
-        val accounts = load(context).toMutableList()
         if (accounts.any { it.idCard == account.idCard }) {
             return RegisterResult.DUPLICATE_ID
         }
@@ -212,23 +217,27 @@ object AccountStore {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_REMEMBERED_ACCOUNT_ID, account.accountId)
-            .putString(KEY_REMEMBERED_NAME, account.name)
-            .putString(KEY_REMEMBERED_ID, account.idCard)
-            .putString(KEY_REMEMBERED_PHONE, account.phone)
+            .remove(KEY_REMEMBERED_NAME)
+            .remove(KEY_REMEMBERED_ID)
+            .remove(KEY_REMEMBERED_PHONE)
             .apply()
     }
 
     fun rememberedAccount(context: Context): Account? {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val accountId = prefs.getString(KEY_REMEMBERED_ACCOUNT_ID, null).orEmpty()
+        if (accountId.isNotEmpty()) {
+            return load(context).firstOrNull { it.accountId == accountId }
+        }
         val name = prefs.getString(KEY_REMEMBERED_NAME, null)?.trim().orEmpty()
         val idCard = normalizeId(prefs.getString(KEY_REMEMBERED_ID, null).orEmpty())
         val phone = prefs.getString(KEY_REMEMBERED_PHONE, null)?.trim().orEmpty()
         if (name.isEmpty() || idCard.isEmpty() || phone.isEmpty()) return null
-        return load(context).firstOrNull {
-            (accountId.isNotEmpty() && it.accountId == accountId) ||
-                (it.name == name && it.idCard == idCard && it.phone == phone)
-        }
+        val legacy = load(context).firstOrNull {
+            it.name == name && it.idCard == idCard && it.phone == phone
+        } ?: return null
+        remember(context, legacy)
+        return legacy
     }
 
     fun clearRemembered(context: Context) {
@@ -252,9 +261,13 @@ object AccountStore {
     private fun normalizeId(value: String): String = value.trim().uppercase()
 
     private fun load(context: Context): List<Account> {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_ACCOUNTS, null)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val stored = prefs.getString(KEY_ACCOUNTS, null)
             ?: return emptyList()
+        val raw = LocalCrypto.decryptOrOriginal(stored)
+        if (!LocalCrypto.isEncrypted(stored)) {
+            prefs.edit().putString(KEY_ACCOUNTS, LocalCrypto.encrypt(raw)).apply()
+        }
         return runCatching {
             val array = JSONArray(raw)
             List(array.length()) { index ->
@@ -267,6 +280,9 @@ object AccountStore {
                     phone = item.optString("phone"),
                     passwordSalt = item.optString("passwordSalt"),
                     passwordHash = item.optString("passwordHash"),
+                    role = item.optString("role").ifEmpty {
+                        if (index == 0) ROLE_ADMIN else ROLE_USER
+                    },
                 )
             }
         }.getOrDefault(emptyList())
@@ -283,12 +299,13 @@ object AccountStore {
                     put("phone", account.phone)
                     put("passwordSalt", account.passwordSalt)
                     put("passwordHash", account.passwordHash)
+                    put("role", account.role)
                 },
             )
         }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_ACCOUNTS, array.toString())
+            .putString(KEY_ACCOUNTS, LocalCrypto.encrypt(array.toString()))
             .apply()
     }
 

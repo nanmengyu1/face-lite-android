@@ -30,6 +30,8 @@ data class InferenceResponse(
     val identityName: String?,
     val identitySimilarity: Float?,
     val registeredName: String?,
+    val enrollmentQualityScore: Int? = null,
+    val registrationRejected: Boolean = false,
     val detectionMs: Long,
     val livenessMs: Long,
     val recognitionMs: Long,
@@ -157,6 +159,8 @@ object InferenceJson {
         putNullable("identityName", result.identityName)
         putNullable("identitySimilarity", result.identitySimilarity)
         putNullable("registeredName", result.registeredName)
+        putNullable("enrollmentQualityScore", result.enrollmentQualityScore)
+        put("registrationRejected", result.registrationRejected)
         put("detectionMs", result.detectionMs)
         put("livenessMs", result.livenessMs)
         put("recognitionMs", result.recognitionMs)
@@ -211,6 +215,8 @@ object InferenceJson {
             identityName = value.optNullableString("identityName"),
             identitySimilarity = value.optNullableFloat("identitySimilarity"),
             registeredName = value.optNullableString("registeredName"),
+            enrollmentQualityScore = value.optNullableInt("enrollmentQualityScore"),
+            registrationRejected = value.optBoolean("registrationRejected", false),
             detectionMs = value.getLong("detectionMs"),
             livenessMs = value.getLong("livenessMs"),
             recognitionMs = value.getLong("recognitionMs"),
@@ -254,6 +260,8 @@ object InferenceJson {
         identityName = result.match?.name,
         identitySimilarity = result.match?.similarity,
         registeredName = result.registeredName,
+        enrollmentQualityScore = result.enrollmentQualityScore,
+        registrationRejected = result.registrationRejected,
         detectionMs = result.detectionMs,
         livenessMs = result.livenessMs,
         recognitionMs = result.recognitionMs,

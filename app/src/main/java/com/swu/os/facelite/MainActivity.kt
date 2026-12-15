@@ -67,8 +67,10 @@ import com.swu.os.facelite.runtime.Week7Profiles
 import com.swu.os.facelite.runtime.withProfile
 import com.swu.os.facelite.telemetry.TelemetryCsvWriter
 import com.swu.os.facelite.ui.DetectionOverlayView
+import com.swu.os.facelite.ui.RecognitionTrendView
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -101,6 +103,14 @@ class MainActivity : ComponentActivity() {
     private lateinit var homePanel: View
     private lateinit var profilePanel: View
     private lateinit var homeAccountLabel: TextView
+    private lateinit var homeRoleBadge: TextView
+    private lateinit var homePeopleCount: TextView
+    private lateinit var homeQualityValue: TextView
+    private lateinit var homeTodayCount: TextView
+    private lateinit var homePeopleSummary: TextView
+    private lateinit var homeQualitySummary: TextView
+    private lateinit var homeTrendChart: RecognitionTrendView
+    private lateinit var homeTrendSummary: TextView
     private lateinit var profileAvatar: TextView
     private lateinit var profileName: TextView
     private lateinit var profilePhone: TextView
@@ -148,6 +158,7 @@ class MainActivity : ComponentActivity() {
     private var cameraProvider: ProcessCameraProvider? = null
     private var imageAnalysis: ImageAnalysis? = null
     private var previewUseCase: Preview? = null
+    private var pendingBackupPassphrase: String? = null
 
     @Volatile
     private var inferenceClient: InferenceClient? = null
@@ -176,13 +187,15 @@ class MainActivity : ComponentActivity() {
     private val createBackupLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri: Uri? ->
+        val passphrase = pendingBackupPassphrase.orEmpty()
+        pendingBackupPassphrase = null
         if (uri == null) return@registerForActivityResult
         controlExecutor.execute {
             val result = runCatching {
                 val output = contentResolver.openOutputStream(uri)
                     ?: error("无法打开目标文件")
                 output.bufferedWriter().use { writer ->
-                    writer.write(ProductBackupManager.buildJson(this))
+                    writer.write(ProductBackupManager.buildJson(this, passphrase))
                 }
             }
             runOnUiThread {
@@ -197,6 +210,8 @@ class MainActivity : ComponentActivity() {
     private val restoreBackupLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? ->
+        val passphrase = pendingBackupPassphrase.orEmpty()
+        pendingBackupPassphrase = null
         if (uri == null) return@registerForActivityResult
         controlExecutor.execute {
             val restored = runCatching {
@@ -204,17 +219,45 @@ class MainActivity : ComponentActivity() {
                     ?.bufferedReader()
                     ?.use { it.readText() }
                     ?: return@runCatching false
-                ProductBackupManager.restoreJson(this, text)
+                ProductBackupManager.restoreJson(this, text, passphrase)
             }.getOrDefault(false)
             runOnUiThread {
                 if (!destroyed) {
                     if (restored) {
+                        AccountStore.clearRemembered(this)
                         toastOnUi("恢复成功，请重新登录")
                         startActivity(Intent(this, LoginActivity::class.java))
                         finish()
                     } else {
                         toastOnUi("备份文件无效或版本不兼容")
                     }
+                }
+            }
+        }
+    }
+
+    private val importPeopleLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        controlExecutor.execute {
+            val imported = runCatching {
+                val text = contentResolver.openInputStream(uri)
+                    ?.bufferedReader()
+                    ?.use { it.readText() }
+                    ?: return@runCatching 0
+                PersonStore.importCsv(this, accountId, text)
+            }.getOrDefault(0)
+            runOnUiThread {
+                if (!destroyed) {
+                    updateProfileUi()
+                    toastOnUi(
+                        if (imported > 0) {
+                            "已导入 $imported 条人员资料，请按需录入人脸"
+                        } else {
+                            "未找到可导入的人员数据"
+                        },
+                    )
                 }
             }
         }
@@ -326,24 +369,34 @@ class MainActivity : ComponentActivity() {
         profileTodayCount = findViewById(R.id.profileTodayCount)
         profileVersion = findViewById(R.id.profileVersion)
         recognizeButton = findViewById(R.id.recognizeButton)
+        homeRoleBadge = findViewById(R.id.homeRoleBadge)
+        homePeopleCount = findViewById(R.id.homePeopleCount)
+        homeQualityValue = findViewById(R.id.homeQualityValue)
+        homeTodayCount = findViewById(R.id.homeTodayCount)
+        homePeopleSummary = findViewById(R.id.homePeopleSummary)
+        homeQualitySummary = findViewById(R.id.homeQualitySummary)
+        homeTrendChart = findViewById(R.id.homeTrendChart)
+        homeTrendSummary = findViewById(R.id.homeTrendSummary)
 
         val registerButton = findViewById<Button>(R.id.registerButton)
         val deleteButton = findViewById<Button>(R.id.deleteButton)
         val statusButton = findViewById<Button>(R.id.statusButton)
 
-        homeAccountLabel.text = buildString {
-            append(accountName)
-            if (accountPhone.isNotEmpty()) append(" · ${SensitiveData.maskPhone(accountPhone)}")
+        findViewById<View>(R.id.homePeopleButton).setOnClickListener { showPeopleDialog() }
+        findViewById<View>(R.id.homeQualityButton).setOnClickListener { showQualityDialog() }
+        findViewById<View>(R.id.homeTrendCard).setOnClickListener { showHistoryDialog() }
+        findViewById<View>(R.id.homeImportButton).setOnClickListener {
+            if (ensureAdmin("批量导入人员")) {
+                importPeopleLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain"))
+            }
         }
-        findViewById<View>(R.id.homeEntryButton).setOnClickListener {
-            showScreen(Screen.ENTRY)
+        findViewById<View>(R.id.homeBackupButton).setOnClickListener {
+            if (ensureAdmin("备份与恢复")) showBackupDialog()
         }
-        findViewById<View>(R.id.homeDetectButton).setOnClickListener {
-            showScreen(Screen.DETECT)
-        }
-        findViewById<View>(R.id.homeProfileButton).setOnClickListener {
-            showScreen(Screen.PROFILE)
-        }
+        findViewById<View>(R.id.navHome).setOnClickListener { showScreen(Screen.HOME) }
+        findViewById<View>(R.id.navEntry).setOnClickListener { showScreen(Screen.ENTRY) }
+        findViewById<View>(R.id.navDetect).setOnClickListener { showScreen(Screen.DETECT) }
+        findViewById<View>(R.id.navProfile).setOnClickListener { showScreen(Screen.PROFILE) }
         findViewById<View>(R.id.profileBackButton).setOnClickListener {
             showScreen(Screen.HOME)
         }
@@ -407,7 +460,11 @@ class MainActivity : ComponentActivity() {
         if (next != Screen.ENTRY) {
             pendingPerson = null
         }
-        if (next == Screen.PROFILE) updateProfileUi()
+        if (next == Screen.PROFILE || next == Screen.HOME) {
+            updateProfileUi()
+            syncLegacyTemplateRecords()
+        }
+        updateNavSelection()
         if (cameraVisible) {
             lastFaceCount = -1
             overlayView.update(0, 0, emptyList(), emptyList())
@@ -419,6 +476,24 @@ class MainActivity : ComponentActivity() {
         val scale = productSettings.resultTextScale
         statusView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f * scale)
         overlayView.setLabelScale(scale)
+    }
+
+    private fun updateNavSelection() {
+        findViewById<View>(R.id.navHome).isSelected = screen == Screen.HOME
+        findViewById<View>(R.id.navEntry).isSelected = screen == Screen.ENTRY
+        findViewById<View>(R.id.navDetect).isSelected = screen == Screen.DETECT
+        findViewById<View>(R.id.navProfile).isSelected = screen == Screen.PROFILE
+    }
+
+    private fun ensureAdmin(action: String): Boolean {
+        val account = AccountStore.findById(this, accountId)
+        if (account?.role == AccountStore.ROLE_ADMIN) return true
+        createDialogBuilder()
+            .setTitle("需要管理员权限")
+            .setMessage("“$action”仅管理员账号可以操作。")
+            .setPositiveButton("知道了", null)
+            .show()
+        return false
     }
 
     private fun initializeInferenceClient() {
@@ -654,9 +729,15 @@ class MainActivity : ComponentActivity() {
         lastRequestId = result.requestId
 
         result.registeredName?.let { registeredName ->
-            finishRegistration(registeredName)
+            finishRegistration(registeredName, result.enrollmentQualityScore)
             lastIdentityLabel = "身份：已注册 $registeredName"
-            toastOnUi("已注册或更新：$registeredName")
+            val quality = result.enrollmentQualityScore?.let { " · $it 分" }.orEmpty()
+            toastOnUi("已注册或更新：$registeredName$quality")
+        }
+        if (result.registrationRejected) {
+            val quality = result.enrollmentQualityScore ?: 0
+            lastIdentityLabel = "身份：录入质量不足 $quality/100"
+            toastOnUi("录入质量不足（$quality/100）\n请靠近、正对屏幕并保证光线充足")
         }
         if (result.livenessStable == true && result.registeredName == null) {
             lastLivenessLabel = "活体：真人  ${"%.2f".format(result.livenessRealProbability ?: 0f)}"
@@ -706,7 +787,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun finishRegistration(ownerVisibleName: String) {
+    private fun finishRegistration(ownerVisibleName: String, qualityScore: Int?) {
         val draft = pendingPerson ?: return
         val now = System.currentTimeMillis()
         val personId = PersonStore.personIdFor(accountId, draft.name)
@@ -724,9 +805,11 @@ class MainActivity : ComponentActivity() {
                 note = draft.note,
                 createdAt = existing?.createdAt ?: now,
                 updatedAt = now,
+                qualityScore = qualityScore,
             ),
         )
         pendingPerson = null
+        updateProfileUi()
         feedbackSuccess()
     }
 
@@ -862,6 +945,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showDeleteDialog() {
+        if (!ensureAdmin("删除人脸模板")) return
         showStatus("正在读取人脸模板…")
         controlExecutor.execute {
             val names = runCatching { inferenceClient?.templateNames(accountId).orEmpty() }
@@ -906,17 +990,92 @@ class MainActivity : ComponentActivity() {
     private fun updateProfileUi() {
         val people = PersonStore.all(this, accountId)
         val history = RecognitionHistoryStore.all(this, accountId)
+        val account = AccountStore.findById(this, accountId)
+        val isAdmin = account?.role == AccountStore.ROLE_ADMIN
+        homeRoleBadge.text = getString(
+            if (isAdmin) R.string.home_role_admin else R.string.home_role_user,
+        )
+        homeRoleBadge.contentDescription = getString(
+            if (isAdmin) R.string.role_admin_description else R.string.role_user_description,
+        )
+        homeAccountLabel.text = if (accountPhone.isEmpty()) {
+            getString(R.string.home_account_no_phone, accountName)
+        } else {
+            getString(
+                R.string.home_account_format,
+                accountName,
+                SensitiveData.maskPhone(accountPhone),
+            )
+        }
+        val numberFormat = NumberFormat.getIntegerInstance()
+        homePeopleCount.text = numberFormat.format(people.size)
+        val scored = people.filter { it.qualityScore != null }
+        homeQualityValue.text = if (scored.isEmpty()) {
+            "--"
+        } else {
+            numberFormat.format(scored.sumOf { it.qualityScore ?: 0 } / scored.size)
+        }
+        val todayCount = RecognitionHistoryStore.todayCount(this, accountId)
+        homeTodayCount.text = numberFormat.format(todayCount)
+        homePeopleSummary.text = if (people.isEmpty()) {
+            getString(R.string.home_people_empty)
+        } else {
+            getString(R.string.home_people_count, people.size)
+        }
+        val latest = scored.maxByOrNull { it.updatedAt }
+        homeQualitySummary.text = latest?.qualityScore?.let { score ->
+            getString(R.string.home_quality_latest, latest.name, score)
+        } ?: getString(R.string.home_quality_empty)
+        val last7Days = RecognitionHistoryStore.last7DayCounts(this, accountId)
+        homeTrendChart.setData(last7Days)
+        homeTrendSummary.text = if (last7Days.sum() == 0) {
+            getString(R.string.home_trend_empty)
+        } else {
+            getString(R.string.home_trend_summary, last7Days.sum())
+        }
         profileAvatar.text = SensitiveData.avatarText(accountName)
         profileName.text = accountName
-        profilePhone.text = if (accountPhone.isEmpty()) "未绑定手机号" else SensitiveData.maskPhone(accountPhone)
-        profilePeopleCount.text = people.size.toString()
-        profileHistoryCount.text = history.size.toString()
-        profileTodayCount.text = RecognitionHistoryStore.todayCount(this, accountId).toString()
+        val maskedPhone = if (accountPhone.isEmpty()) {
+            "未绑定手机号"
+        } else {
+            SensitiveData.maskPhone(accountPhone)
+        }
+        val roleLabel = getString(if (isAdmin) R.string.home_role_admin else R.string.home_role_user)
+        profilePhone.text = getString(R.string.profile_identity_format, maskedPhone, roleLabel)
+        profilePeopleCount.text = numberFormat.format(people.size)
+        profileHistoryCount.text = numberFormat.format(history.size)
+        profileTodayCount.text = numberFormat.format(RecognitionHistoryStore.todayCount(this, accountId))
         val version = runCatching {
             packageManager.getPackageInfo(packageName, 0).versionName ?: ""
         }.getOrDefault("")
-        profileVersion.text = getString(R.string.profile_version, version) + " · " +
-            getString(R.string.profile_online)
+        profileVersion.text = getString(R.string.profile_version_format, version)
+    }
+
+    private fun syncLegacyTemplateRecords() {
+        controlExecutor.execute {
+            val names = runCatching {
+                inferenceClient?.templateNames(accountId).orEmpty()
+            }.getOrDefault(emptyList())
+            if (names.isEmpty()) return@execute
+            val existingNames = PersonStore.all(this, accountId).map { it.name }.toSet()
+            val now = System.currentTimeMillis()
+            names.filterNot { it in existingNames }.forEach { name ->
+                PersonStore.upsert(
+                    this,
+                    PersonRecord(
+                        personId = PersonStore.personIdFor(accountId, name),
+                        ownerAccountId = accountId,
+                        name = name,
+                        label = "已迁移模板",
+                        createdAt = now,
+                        updatedAt = now,
+                    ),
+                )
+            }
+            runOnUiThread {
+                if (!destroyed) updateProfileUi()
+            }
+        }
     }
 
     private fun showPersonalInfoDialog() {
@@ -1126,6 +1285,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun confirmClearHistory() {
+        if (!ensureAdmin("清空识别记录")) return
         createDialogBuilder()
             .setTitle("清空识别记录")
             .setMessage("将删除当前账号的全部识别记录，且无法恢复。")
@@ -1139,6 +1299,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun confirmClearPeople() {
+        if (!ensureAdmin("清空当前账号人员库")) return
         createDialogBuilder()
             .setTitle("清空人员库")
             .setMessage("将删除当前账号的全部人员资料和人脸模板，且无法恢复。")
@@ -1161,6 +1322,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun confirmAdvancedRuntimeConfig() {
+        if (!ensureAdmin("高级运行配置")) return
         createDialogBuilder()
             .setTitle("高级运行配置")
             .setMessage("高级设置会改变进程模式、线程、队列、背压和模型变体，仅建议实验或维护人员修改。")
@@ -1250,19 +1412,23 @@ class MainActivity : ComponentActivity() {
             if (person.label.isNotEmpty()) append("编号/标签：${person.label}\n")
             if (person.phone.isNotEmpty()) append("手机号：${SensitiveData.maskPhone(person.phone)}\n")
             if (person.note.isNotEmpty()) append("备注：${person.note}\n")
+            person.qualityScore?.let { append("最近录入质量：$it/100\n") }
+            append("每人最多保留 3 张模板，重新录入会新增模板。\n")
             append("更新时间：${formatTime(person.updatedAt)}")
         }
         createDialogBuilder()
             .setTitle(person.name)
             .setMessage(message)
             .setNeutralButton("删除人员") { _, _ ->
-                controlExecutor.execute {
-                    inferenceClient?.deleteTemplate(accountId, person.name)
-                    PersonStore.delete(this, accountId, person.personId)
-                    runOnUiThread {
-                        if (!destroyed) {
-                            updateProfileUi()
-                            toastOnUi("已删除：${person.name}")
+                if (ensureAdmin("删除人员")) {
+                    controlExecutor.execute {
+                        inferenceClient?.deleteTemplate(accountId, person.name)
+                        PersonStore.delete(this, accountId, person.personId)
+                        runOnUiThread {
+                            if (!destroyed) {
+                                updateProfileUi()
+                                toastOnUi("已删除：${person.name}")
+                            }
                         }
                     }
                 }
@@ -1281,9 +1447,28 @@ class MainActivity : ComponentActivity() {
             "${formatTime(record.recognizedAt)}  ${record.personName}" +
                 if (record.similarity > 0f) "  ${"%.2f".format(record.similarity)}" else ""
         }
+        val chart = RecognitionTrendView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(180),
+            )
+            setData(RecognitionHistoryStore.last7DayCounts(this@MainActivity, accountId))
+        }
+        val historyText = TextView(this).apply {
+            textSize = 13f
+            setTextColor(Color.rgb(24, 51, 84))
+            setPadding(dp(4), dp(16), dp(4), dp(4))
+            text = message
+        }
+        val historyContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+            addView(chart)
+            addView(historyText)
+        }
         createDialogBuilder()
             .setTitle("识别记录（最近 ${minOf(records.size, 30)} 条）")
-            .setMessage(message)
+            .setView(ScrollView(this).apply { addView(historyContent) })
             .setNeutralButton("导出 CSV") { _, _ ->
                 controlExecutor.execute {
                     val result = runCatching {
@@ -1300,26 +1485,108 @@ class MainActivity : ComponentActivity() {
                 }
             }
             .setNegativeButton("清空记录") { _, _ ->
-                RecognitionHistoryStore.clear(this, accountId)
-                updateProfileUi()
-                toastOnUi("识别记录已清空")
+                confirmClearHistory()
             }
             .setPositiveButton("关闭", null)
             .show()
     }
 
+    private fun showQualityDialog() {
+        val people = PersonStore.all(this, accountId)
+        val scored = people.filter { it.qualityScore != null }.take(12)
+        val recent = if (scored.isEmpty()) {
+            "当前还没有质量评分记录。"
+        } else {
+            scored.joinToString("\n") { "${it.name}：${it.qualityScore}/100" }
+        }
+        createDialogBuilder()
+            .setTitle("录入质量评分")
+            .setMessage(
+                "评分包含：人脸大小 30、检测置信度 20、关键点尺度 20、" +
+                    "双眼水平度 15、光照亮度 15。低于 60 分不会保存。\n\n" +
+                    "建议：靠近镜头、正对屏幕、避免逆光和侧脸。\n\n" +
+                    "最近评分：\n$recent",
+            )
+            .setPositiveButton("知道了", null)
+            .show()
+    }
+
     private fun showBackupDialog() {
+        if (!ensureAdmin("备份与恢复")) return
         createDialogBuilder()
             .setTitle("备份与恢复")
             .setItems(arrayOf("导出备份文件", "从备份文件恢复")) { _, which ->
                 if (which == 0) {
-                    createBackupLauncher.launch("face-lite-backup.json")
+                    showCreateBackupPasswordDialog()
                 } else {
-                    restoreBackupLauncher.launch(arrayOf("application/json", "text/plain"))
+                    showRestoreBackupPasswordDialog()
                 }
             }
             .setNegativeButton("取消", null)
             .show()
+    }
+
+    private fun showCreateBackupPasswordDialog() {
+        val passwordInput = dialogInput(
+            "备份密码（至少 6 位）",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+        )
+        val confirmInput = dialogInput(
+            "再次输入备份密码",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+        )
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), 0)
+            addView(passwordInput)
+            addView(confirmInput)
+        }
+        val dialog = createDialogBuilder()
+            .setTitle("加密备份")
+            .setMessage("备份文件将使用此密码加密，换机恢复时需要输入同一密码。密码不会保存，请妥善保管。")
+            .setView(form)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("选择保存位置", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val password = passwordInput.text.toString()
+                if (password.length < 6) {
+                    passwordInput.error = "备份密码至少需要 6 位"
+                    return@setOnClickListener
+                }
+                if (password != confirmInput.text.toString()) {
+                    confirmInput.error = "两次输入的密码不一致"
+                    return@setOnClickListener
+                }
+                pendingBackupPassphrase = password
+                dialog.dismiss()
+                createBackupLauncher.launch("face-lite-backup.json")
+            }
+        }
+        dialog.show()
+    }
+
+    private fun showRestoreBackupPasswordDialog() {
+        val passwordInput = dialogInput(
+            "备份密码（旧版备份可留空）",
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD,
+        )
+        val dialog = createDialogBuilder()
+            .setTitle("恢复备份")
+            .setMessage("选择备份文件后，将覆盖当前本机账号、人员、模板、设置和识别记录。")
+            .setView(passwordInput)
+            .setNegativeButton("取消", null)
+            .setPositiveButton("选择备份文件", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                pendingBackupPassphrase = passwordInput.text.toString()
+                dialog.dismiss()
+                restoreBackupLauncher.launch(arrayOf("application/json", "text/plain"))
+            }
+        }
+        dialog.show()
     }
 
     private fun showHelpDialog() {
@@ -1425,6 +1692,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun showRuntimeConfigDialog() {
+        if (!ensureAdmin("高级运行配置")) return
         val configurations = RuntimeMode.entries.flatMap { mode ->
             Week7Profiles.all.map { profile -> mode to profile }
         }

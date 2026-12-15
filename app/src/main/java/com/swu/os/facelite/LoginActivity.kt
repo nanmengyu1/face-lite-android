@@ -146,7 +146,7 @@ class LoginActivity : ComponentActivity() {
                 if (lockRemaining > 0L) {
                     val seconds = ((lockRemaining + 999L) / 1000L).toInt()
                     hintText.setTextColor(Color.rgb(180, 35, 24))
-                    hintText.text = "登录失败次数过多，请 $seconds 秒后重试"
+                    hintText.text = getString(R.string.account_login_lock, seconds)
                     return
                 }
                 val account = AccountStore.authenticate(this, name, idCard, phone, password)

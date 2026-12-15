@@ -1,6 +1,7 @@
 package com.swu.os.facelite.history
 
 import android.content.Context
+import com.swu.os.facelite.security.LocalCrypto
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -60,6 +61,23 @@ object RecognitionHistoryStore {
         return all(context, ownerAccountId).count { it.recognizedAt >= start }
     }
 
+    fun last7DayCounts(context: Context, ownerAccountId: String): List<Int> {
+        val calendar = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+            add(Calendar.DAY_OF_YEAR, -6)
+        }
+        val start = calendar.timeInMillis
+        val counts = IntArray(7)
+        all(context, ownerAccountId).forEach { record ->
+            val day = ((record.recognizedAt - start) / 86_400_000L).toInt()
+            if (day in 0..6) counts[day]++
+        }
+        return counts.toList()
+    }
+
     fun clear(context: Context, ownerAccountId: String) {
         save(context, load(context).filterNot { it.ownerAccountId == ownerAccountId })
     }
@@ -97,9 +115,13 @@ object RecognitionHistoryStore {
         }
 
     private fun load(context: Context): List<RecognitionRecord> {
-        val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_RECORDS, null)
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val stored = prefs.getString(KEY_RECORDS, null)
             ?: return emptyList()
+        val raw = LocalCrypto.decryptOrOriginal(stored)
+        if (!LocalCrypto.isEncrypted(stored)) {
+            prefs.edit().putString(KEY_RECORDS, LocalCrypto.encrypt(raw)).apply()
+        }
         return runCatching {
             val array = JSONArray(raw)
             List(array.length()) { index ->
@@ -132,7 +154,7 @@ object RecognitionHistoryStore {
         }
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
-            .putString(KEY_RECORDS, array.toString())
+            .putString(KEY_RECORDS, LocalCrypto.encrypt(array.toString()))
             .apply()
     }
 }
